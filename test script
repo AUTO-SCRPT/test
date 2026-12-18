@@ -1,0 +1,2719 @@
+-- ============================================================================
+-- TEST: Resonance 2.9 panel + Resonance 2.10 protection engines (standalone)
+-- ftap_hub.lua (v8) is NOT touched. Run separately.
+-- Panel layout copied from resonance 2.9 source (tabs/labels/statistics).
+-- Protection engines copied 1-in-1 from resonance 2.10 source, with:
+--   - helpers (Char/ResetVelocity/ToggleCollisions/etc.) taken from FTAP HUB v8
+--   - fn18 mapped to Library:Notify, fn20 copied 1-in-1
+--   - tbl11 remotes mapped to FTAP remotes (CharacterEvents/PlayerEvents/MenuToys)
+--   - AntiSticky callback uses localPlayer.Character as v17 (test adaptation)
+--   - isHeld hook wrapped in `if isHeld then` (IsHeld may not exist yet)
+-- Toggle keybind: RightShift. GUCCI Anti Grab and Anti Invis are visual-only here.
+-- ============================================================================
+
+local repo = "https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/"
+local Library = loadstring(game:HttpGet(repo .. "Library.lua"))()
+local ThemeManager = loadstring(game:HttpGet(repo .. "addons/ThemeManager.lua"))()
+local SaveManager = loadstring(game:HttpGet(repo .. "addons/SaveManager.lua"))()
+
+local Options = Library.Options
+local Toggles = Library.Toggles
+
+Library.ForceCheckbox = false
+Library.ShowToggleFrameInKeybinds = true
+Library.CornerRadius = 20
+Library.Scheme.FontColor = Color3.fromHex("ffffff")
+Library.Scheme.MainColor = Color3.fromHex("0a0a0a")
+Library.Scheme.AccentColor = Color3.fromHex("8b5cf6")
+Library.Scheme.BackgroundColor = Color3.fromHex("000000")
+Library.Scheme.OutlineColor = Color3.fromHex("2a1a4a")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local ContextActionService = game:GetService("ContextActionService")
+local StatsService = game:GetService("Stats")
+
+local localPlayer = Players.LocalPlayer
+local LocalPlayer = Players.LocalPlayer
+local flag11 = false
+
+local CharacterEvents = ReplicatedStorage:WaitForChild("CharacterEvents")
+local GrabEvents = ReplicatedStorage:WaitForChild("GrabEvents")
+local MenuToys = ReplicatedStorage:WaitForChild("MenuToys")
+local SetNetworkOwner = GrabEvents:WaitForChild("SetNetworkOwner")
+local DestroyGrabLine = GrabEvents:WaitForChild("DestroyGrabLine")
+local CreateGrabLine = GrabEvents:WaitForChild("CreateGrabLine")
+local ExtendGrabLine = GrabEvents:WaitForChild("ExtendGrabLine")
+local RagdollRemote = CharacterEvents:FindFirstChild("RagdollRemote")
+local StruggleRemote = CharacterEvents:FindFirstChild("Struggle")
+local SpawnToyRF = MenuToys:WaitForChild("SpawnToyRemoteFunction")
+local DestroyToyRE = MenuToys:WaitForChild("DestroyToy")
+local PlayerEvents = ReplicatedStorage:FindFirstChild("PlayerEvents") or ReplicatedStorage:WaitForChild("PlayerEvents", 5)
+local StickyPartEvent = PlayerEvents and (PlayerEvents:FindFirstChild("StickyPartEvent") or PlayerEvents:WaitForChild("StickyPartEvent", 5))
+local BombEvents = ReplicatedStorage:FindFirstChild("BombEvents")
+local BombExplode = BombEvents and BombEvents:FindFirstChild("BombExplode")
+
+local map = Workspace:FindFirstChild("Map") or Workspace
+local isHeld = localPlayer:FindFirstChild("IsHeld") or localPlayer:WaitForChild("IsHeld", 10)
+
+local currentCamera = workspace.CurrentCamera
+local inPlot = localPlayer:WaitForChild("InPlot")
+local inOwnedPlot = localPlayer:WaitForChild("InOwnedPlot")
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+v17 = workspace:FindFirstChild(localPlayer.Name .. "SpawnedInToys")
+part3 = Instance.new("Part")
+part3.Name = "Safe Platform"
+part3.Size = Vector3.new(250, 5, 250)
+
+do
+    local random = math.random
+    part3.Position = Vector3.new(math.random(-25000, 25000), -500, random(-25000, 25000))
+end
+
+part3.Anchored = true
+part3.CanCollide = true
+part3.Material = Enum.Material.Neon
+part3.Parent = workspace
+task.spawn(function()
+    if not v17 then
+        v17 = workspace:WaitForChild(localPlayer.Name .. "SpawnedInToys", 15)
+    end
+end)
+
+local toysFolder = Workspace:FindFirstChild(LocalPlayer.Name .. "SpawnedInToys")
+    or Workspace:WaitForChild(LocalPlayer.Name .. "SpawnedInToys", 10)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.defer(function()
+        toysFolder = Workspace:FindFirstChild(LocalPlayer.Name .. "SpawnedInToys")
+        v17 = Workspace:FindFirstChild(LocalPlayer.Name .. "SpawnedInToys") or v17
+    end)
+end)
+
+local destroyThread = nil
+local fallenPartsSaved = nil
+
+local tbl7 = {
+    RuntimeGates = {},
+    RuntimeConnections = {},
+    PCLD = {},
+    FailedToys = {},
+    SpawnQueue = {},
+    SpawnOrder = 0,
+    ToyAuraReserved = {},
+    PlayerList = {},
+    TeleportLocations = {},
+    SelectedPlayers = {},
+    TargetMethods = { Kick = true },
+    PartOwnerCache = setmetatable({}, { __mode = "k" }),
+    AdminImmune = {},
+    GrabbableParts = setmetatable({}, { __mode = "k" }),
+    States = { Spawning = false, Escaping = false, ["Anti Grab"] = false },
+    CharacterHighlightAffects = {},
+    ToysAuraSettings = { Enabled = false, OwnType = "Aura" },
+    ToyAuras = {},
+}
+local tbl8 = {}
+local tbl9 = { AntiInputType = "FoodHamburger", AntiLagSens = 30, AKType = "Shuriken", AGType = "Normal", InputLgDelay = 0.05, AILTransparency = 1 }
+local tbl12 = {}
+local charCache = setmetatable({}, { __mode = "k" })
+
+local velCache = setmetatable({}, { __mode = "k" })
+local nkLimbOffsets = {
+    Head = CFrame.new(0, 1.5, 0),
+    ["Left Arm"] = CFrame.new(-1.5, 0, 0),
+    ["Right Arm"] = CFrame.new(1.5, 0, 0),
+    ["Left Leg"] = CFrame.new(-0.5, -2, 0),
+    ["Right Leg"] = CFrame.new(0.5, -2, 0),
+    Torso = CFrame.new(),
+}
+local killDebounce = setmetatable({}, { __mode = "k" })
+
+tbl7.AntiKickSettings = {
+    Highlight = false,
+    HighlightFill = Color3.new(1, 0, 0),
+    HighlightOutl = Color3.new(1, 1, 1),
+    HighlightFT = 0.5,
+    HighlightOT = 0,
+    Transparency = 0.9,
+}
+
+tbl11 = {
+    SetNetworkOwner = SetNetworkOwner,
+    CreateGrabLine = CreateGrabLine,
+    DestroyGrabLine = DestroyGrabLine,
+    StickyPartEvent = StickyPartEvent,
+    SpawnToy = SpawnToyRF,
+    DestroyToy = DestroyToyRE,
+    Struggle = StruggleRemote,
+    RagdollRemote = RagdollRemote,
+    Explode = BombExplode,
+    Packet = ExtendGrabLine,
+}
+
+toggles = setmetatable({}, {
+    __index = function()
+        return { Value = false, SetValue = function() end, SetDisabled = function() end }
+    end,
+})
+
+fn18 = function(arg, arg2, arg3, arg4, arg5)
+    if flag11 then return end
+    pcall(function()
+        Library:Notify(arg2 or "Resonance", arg, arg4 or 5)
+    end)
+end
+
+-- ==== FTAP HUB v8 helpers ====
+function tbl12.Char(plr)
+    plr = plr or LocalPlayer
+    if not plr then return end
+    local c = charCache[plr]
+    if c and c.Character and c.Character.Parent and c.RootPart and c.RootPart.Parent and c.Humanoid and c.Humanoid.Parent then
+        return c.Character, c.RootPart, c.Humanoid
+    end
+    local character = plr.Character
+    if not character then return end
+    local root = character:FindFirstChild("realHrp") or character:FindFirstChild("HumanoidRootPart")
+    local hum = character:FindFirstChildOfClass("Humanoid")
+    charCache[plr] = { Character = character, RootPart = root, Humanoid = hum }
+    return character, root, hum
+end
+function tbl12.ResetVelocity(part)
+    if not part then return end
+    if part:IsA("Model") then
+        for _, p in ipairs(part:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.AssemblyLinearVelocity = Vector3.zero
+                p.AssemblyAngularVelocity = Vector3.zero
+            end
+        end
+    elseif part:IsA("BasePart") then
+        part.AssemblyLinearVelocity = Vector3.zero
+        part.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+function tbl12.Teleport(arg, cFrame2, arg2, arg3)
+    if not arg or not arg:IsA("BasePart") or not cFrame2 then
+        return false
+    end
+    if typeof(cFrame2) == "CFrame" then
+        if arg2 then
+            cFrame2 = cFrame2 * arg2
+        end
+    elseif typeof(cFrame2) == "Vector3" then
+        if arg2 then
+            cFrame2 = cFrame2 + arg2.Position
+        end
+        cFrame2 = CFrame.new(cFrame2)
+    elseif typeof(cFrame2) == "Instance" and cFrame2:IsA("BasePart") then
+        if arg2 then
+            cFrame2 = cFrame2.CFrame * arg2
+        else
+            cFrame2 = cFrame2.CFrame
+        end
+    else
+        return false
+    end
+    if arg.CFrame ~= cFrame2 then
+        arg.CFrame = cFrame2
+    end
+    if arg3 ~= false then
+        tbl12.ResetVelocity(arg)
+    end
+    return true
+end
+function tbl12.IsNetworkOwner(part)
+    if not (part and part:IsA("BasePart")) then return end
+    local root = part.AssemblyRootPart or part
+    return not root.Anchored and root.ReceiveAge == 0
+end
+function tbl12.Grab(part, cf)
+    local _, root, hum = tbl12.Char()
+    if not root or not hum or hum.Health == 0 or not part or not part.Parent or not part:IsA("BasePart") then return end
+    local n36 = (cf or root.CFrame) * CFrame.new(0, 1.593, 0)
+    local target = tbl12.PredictCFrame(part)
+    if not tbl8.DirectGrab then
+        target = CFrame.new(n36.Position, target.Position)
+    end
+    pcall(function() SetNetworkOwner:FireServer(part, target) end)
+end
+function tbl12.SNO(part, timeout)
+    local char, root, hum = tbl12.Char()
+    local head = char and char:FindFirstChild("Head")
+    local rag = hum and hum:FindFirstChild("Ragdolled")
+    if not (head and rag and root and hum and hum.Health > 0) then return false end
+    if not part or not part:IsA("BasePart") or not part.Parent then return false end
+    if tbl12.IsPartOwner(part) then return true end
+    if tbl7.States.Owning then return false end
+
+    local far = (root.Position - part.Position).Magnitude >= 31
+    tbl7.States.Owning = true
+    local savedRoot, savedHead, hold = root.CFrame, head.CFrame, root.CFrame
+    local conn
+    local function lock()
+        savedRoot, savedHead, hold = root.CFrame, head.CFrame, root.CFrame
+        RunService:BindToRenderStep("ErisClient", Enum.RenderPriority.Camera.Value - 1, function()
+            root.CFrame = savedRoot
+            head.CFrame = savedHead
+        end)
+        conn = RunService.Heartbeat:Connect(function()
+            savedRoot, savedHead = root.CFrame, head.CFrame
+            root.CFrame, head.CFrame = hold, hold
+        end)
+    end
+    local function unlock()
+        pcall(function() RunService:UnbindFromRenderStep("ErisClient") end)
+        if conn then conn:Disconnect() end
+        head.CFrame, root.CFrame = savedHead, savedRoot
+    end
+
+    local ok, err = pcall(function()
+        if far then lock() end
+        timeout = timeout or 0.65
+        local t0 = tick()
+        while not flag11 and part.Parent and not tbl12.IsPartOwner(part) and hum.Health ~= 0 and root.Parent and tick() - t0 < timeout do
+            if far then hold = tbl12.PredictCFrame(part) - Vector3.new(0, 22, 0) end
+            RunService.Heartbeat:Wait()
+            tbl12.Grab(part, far and hold or nil)
+        end
+    end)
+    if far then pcall(unlock) end
+    tbl7.States.Owning = false
+    if not ok then warn(err) return false end
+    return tbl12.IsPartOwner(part)
+end
+function tbl12.ToggleCollisions(char, canCollide)
+    if not char then return end
+    for _, child in pairs(char:GetChildren()) do
+        if child:IsA("BasePart") then
+            if canCollide then
+                if child.Name == "Torso" or child.Name == "Head" then child.CanCollide = true end
+            else
+                child.CanCollide = false
+            end
+        end
+    end
+end
+function tbl12.FindNicePart(arg)
+    if not arg or not arg:IsA("Model") then
+        return
+    end
+    local v22 = tbl7.GrabbableParts[arg]
+    if v22 and v22:IsDescendantOf(arg) and v22.CanQuery and not v22.Anchored then
+        return v22
+    end
+    tbl7.GrabbableParts[arg] = nil
+    local v23 = nil
+    local ok, parts = pcall(function()
+        return arg:QueryDescendants("BasePart")
+    end)
+    if not ok or not parts then
+        for _, v24 in ipairs(arg:GetDescendants()) do
+            if v24:IsA("BasePart") and v24.CanQuery and not v24.Anchored and v24.Name ~= "Button" then
+                v23 = v23 or v24
+                if (v24.AssemblyRootPart or v24) == v24 then
+                    tbl7.GrabbableParts[arg] = v24
+                    return v24
+                end
+            end
+        end
+        tbl7.GrabbableParts[arg] = v23
+        return v23
+    end
+    for _, v24 in ipairs(parts) do
+        if v24.CanQuery and not v24.Anchored and v24.Name ~= "Button" then
+            v23 = v23 or v24
+            if (v24.AssemblyRootPart or v24) == v24 then
+                tbl7.GrabbableParts[arg] = v24
+                return v24
+            end
+        end
+    end
+    tbl7.GrabbableParts[arg] = v23
+    return v23
+end
+function tbl12.RepositionLimbs(char, resetVel)
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local torso = char and char:FindFirstChild("Torso")
+    if not root or not torso then return end
+    local neck = torso:FindFirstChild("Neck")
+    if neck and neck.Enabled then return end
+    local look = root.CFrame.LookVector
+    local flat = Vector3.new(look.X, 0, look.Z)
+    if flat.Magnitude < 0.001 then return end
+    local cf = CFrame.lookAt(root.Position, root.Position + flat.Unit)
+    for limbName, offset in pairs(nkLimbOffsets) do
+        local limb = char:FindFirstChild(limbName)
+        if limb and limb:IsA("BasePart") then
+            local target = cf * offset
+            if limb.CFrame ~= target then
+                limb.CFrame = target
+            end
+            if resetVel then
+                tbl12.ResetVelocity(limb)
+            end
+        end
+    end
+end
+function tbl12.Kill(plr)
+    local char, root, hum = tbl12.Char(plr)
+    local spawnLoc = Workspace:FindFirstChild("SpawnLocation")
+    if hum and hum.Health ~= 0 and root and spawnLoc and tbl12.GetMagnitude(spawnLoc, root) < 15000 and not killDebounce[char] then
+        hum.BreakJointsOnDeath = false
+        hum:ChangeState(Enum.HumanoidStateType.Dead)
+        tbl12.DestroyObject(char, root)
+        killDebounce[char] = true
+        task.delay(1, function()
+            killDebounce[char] = nil
+        end)
+    end
+end
+function tbl12.Void(plr)
+    local char, root, hum = tbl12.Char(plr)
+    if not (hum and hum.Health ~= 0 and root) then return end
+    local spawn = Workspace:FindFirstChild("SpawnLocation")
+    if spawn and tbl12.GetMagnitude(spawn, root) >= 15000 then return end
+    if not tbl12.SNO(root) then return end
+    local cf = CFrame.new(0, 9e9, 0)
+    tbl12.PivotTo(char, cf * root.CFrame:Inverse() * char:GetPivot())
+    tbl12.Teleport(root, cf)
+    root.AssemblyLinearVelocity = Vector3.new(0, 9e9, 0)
+    task.delay(0.35, tbl12.RNO, root)
+end
+function tbl12.FormatPlayer(arg, arg2, arg3)
+    local plr
+    if type(arg) ~= "string" then plr = arg else plr = Players:FindFirstChild(arg) end
+    if plr == nil then return "???" end
+    if plr == LocalPlayer and arg3 then return "You" end
+    if arg2 then return string.format("%s\n(@%s)", plr.DisplayName, plr.Name) end
+    return string.format("%s (@%s)", plr.DisplayName, plr.Name)
+end
+function tbl12.GetMagnitude(a, b)
+    local pa = typeof(a) == "Instance" and a.Position or a
+    local pb = typeof(b) == "Instance" and b.Position or b
+    if typeof(pa) ~= "Vector3" or typeof(pb) ~= "Vector3" then return math.huge end
+    return (pa - pb).Magnitude
+end
+function tbl12.IsProtectedPlayer(plr)
+    return plr == LocalPlayer or tbl7.AdminImmune[plr] == true
+end
+function tbl12.GetCustomVelocity(part)
+    local now = os.clock()
+    local pos = part.Position
+    local e = velCache[part]
+    if not e then
+        velCache[part] = { Position = pos, Time = now, Linear = Vector3.zero }
+        return Vector3.zero
+    end
+    local dt = now - e.Time
+    if dt < 0.001 then return e.Linear end
+    local lin = (pos - e.Position) / dt
+    if dt > 0.25 or lin.Magnitude > 300 then
+        e.Linear = Vector3.zero
+    else
+        e.Linear = e.Linear:Lerp(lin, 1 - math.exp(-dt * 40))
+        if e.Linear.Magnitude < 0.05 then e.Linear = Vector3.zero end
+    end
+    e.Position, e.Time = pos, now
+    return e.Linear
+end
+function tbl12.QueryParts(model)
+    local ok, parts = pcall(function()
+        return model:QueryDescendants("BasePart")
+    end)
+    if ok and parts then return parts end
+    local list = {}
+    for _, p in ipairs(model:GetDescendants()) do
+        if p:IsA("BasePart") then
+            table.insert(list, p)
+        end
+    end
+    return list
+end
+function tbl12.PivotTo(model, cf, parts, cache)
+    if not model or not model:IsA("Model") or typeof(cf) ~= "CFrame" then return false end
+    local delta = cf * model:GetPivot():Inverse()
+    parts = parts or tbl12.QueryParts(model)
+    cache = cache or {}
+    table.clear(cache)
+    for i, p in ipairs(parts) do
+        local rootPart = p:IsDescendantOf(model) and p.AssemblyRootPart
+        if rootPart and not p.Anchored and not rootPart.Anchored then
+            cache[i] = delta * p.CFrame
+        end
+    end
+    for k, targetCF in pairs(cache) do
+        parts[k].CFrame = targetCF
+    end
+    return true
+end
+function tbl12.IsPartOwner(part)
+    if not (part and part:IsA("BasePart")) then return end
+    local cached = tbl7.PartOwnerCache[part]
+    if cached and cached.Parent then return cached.Value == LocalPlayer.Name end
+    local parent = part.Parent
+    if part.Name == "HumanoidRootPart" and parent then
+        local head = parent:FindFirstChild("Head")
+        local po = head and head:FindFirstChild("PartOwner")
+        if po and po.Value == LocalPlayer.Name then
+            tbl7.PartOwnerCache[part] = po
+            return true
+        end
+    end
+    local po = part:FindFirstChild("PartOwner")
+    if po and po.Value == LocalPlayer.Name then
+        tbl7.PartOwnerCache[part] = po
+        return true
+    end
+    po = parent and parent:FindFirstChild("PartOwner", true)
+    if po then
+        tbl7.PartOwnerCache[part] = po
+        return po.Value == LocalPlayer.Name
+    end
+    return false
+end
+function tbl12.PredictCFrame(part, cf)
+    cf = cf or part.CFrame
+    if not tbl8.PositionPrediction then return cf end
+    local ping = math.clamp(LocalPlayer:GetNetworkPing(), 0, 0.35)
+    return cf + tbl12.GetCustomVelocity(part) * ping
+end
+function tbl12.RNO(part)
+    if part then pcall(function() DestroyGrabLine:FireServer(part) end) end
+end
+function tbl12.DestroyObject(model, part)
+    if not model or not model:IsA("Model") then return end
+    part = part or tbl12.FindNicePart(model)
+    if not part or part.Anchored or not tbl12.SNO(part) then return end
+    if fallenPartsSaved == nil then
+        local ok, v = pcall(function()
+            return Workspace.FallenPartsDestroyHeight
+        end)
+        fallenPartsSaved = (ok and type(v) == "number") and v or -500
+    end
+    pcall(function()
+        Workspace.FallenPartsDestroyHeight = fallenPartsSaved
+    end)
+    tbl12.PivotTo(model, CFrame.new(0, -11111, 0))
+    if destroyThread then
+        pcall(task.cancel, destroyThread)
+        destroyThread = nil
+    end
+    destroyThread = task.delay(math.max(0.08, math.min(0.25, LocalPlayer:GetNetworkPing() + 0.05)), function()
+        pcall(function()
+            Workspace.FallenPartsDestroyHeight = -10000
+        end)
+        task.wait()
+        pcall(function()
+            Workspace.FallenPartsDestroyHeight = -100
+        end)
+        destroyThread = nil
+    end)
+    task.delay(0.5, tbl12.RNO, part)
+    return true
+end
+function tbl12.Ragdoll(arg)
+    if not arg or not arg.Parent or tbl7.States.Ragdolling then
+        return
+    end
+    local head = arg:FindFirstChild("Head")
+    local torso = head and arg:FindFirstChild("Torso")
+    local humanoid = torso and arg:FindFirstChild("Humanoid")
+    local ragdolled = humanoid and humanoid:FindFirstChild("Ragdolled")
+
+    if ragdolled and ragdolled.Value == false then
+        tbl7.States.Ragdolling = true
+        toysFolder = Workspace:FindFirstChild(LocalPlayer.Name .. "SpawnedInToys") or toysFolder
+        local ragdollRSC = (toysFolder and toysFolder:FindFirstChild("RagdollRSC")) or tbl12.SpawnToy("PalletLightBrown")
+        local soundPart = ragdollRSC and ragdollRSC:WaitForChild("SoundPart", 0.5)
+        local main = soundPart and ragdollRSC:WaitForChild("Main", 0.5)
+        if not main or not tbl12.SNO(soundPart) then
+            tbl7.States.Ragdolling = false
+            if ragdollRSC then tbl12.DestroyToy(ragdollRSC) end
+            return
+        end
+        ragdollRSC.Name = "RagdollRSC"
+
+        for _, child in pairs(ragdollRSC:GetChildren()) do
+            if child:IsA("BasePart") then
+                child.CanCollide = false
+            end
+        end
+
+        if not main:FindFirstChild("RagdollBP") then
+            local bodyPosition = Instance.new("BodyPosition")
+            bodyPosition.Name = "RagdollBP"
+            bodyPosition.D = 1500
+            bodyPosition.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            bodyPosition.Position = Vector3.new(0, 100000, 0)
+            bodyPosition.Parent = main
+        end
+
+        local now3 = tick()
+        while true do
+            soundPart.Position = torso.Position
+            soundPart.AssemblyLinearVelocity = Vector3.new(0, -10, 0)
+            task.wait(0.1)
+            if ragdolled.Value or not main.Parent or not arg.Parent or not head:FindFirstChild("PartOwner") or tick() - now3 > 0.5 then
+                break
+            end
+        end
+
+        tbl7.States.Ragdolling = false
+        return ragdolled.Value
+    end
+end
+
+-- ==== fn20 (1-in-1 from 2.10) ====
+                            fn20 = function(arg)
+                                local n36 = arg or 0
+                                local heartbeat2 = RunService.Heartbeat
+                                local now3 = tick()
+
+                                repeat
+                                    heartbeat2:Wait()
+                                until n36 <= tick() - now3
+
+                                return true
+                            end
+
+-- ==== tbl8 defaults (1-in-1 from 2.10) ====
+tbl8 = {
+                            WalkSpeed = false,
+                            JumpPower = false,
+                            InfJump = false,
+                            Noclip = false,
+                            Flight = false,
+                            MoreLineExtend = false,
+                            SuperStrength = false,
+                            Desync = false,
+                            JerkOff = false,
+                            LoopTpLocation = false,
+                            AutoSeatBlobman = false,
+                            FreezeBlobman = false,
+                            NetworkOwnerInKick = false,
+                            DeleteShurInBlobK = true,
+                            AntiGrab = false,
+                            GucciAntiGrab = false,
+                            AntiBurn = false,
+                            AntiExplosion = false,
+                            AntiKick = false,
+                            AntiKick2 = false,
+                            AntiPaint = false,
+                            AntiBlobman = false,
+                            AutoAntiLag = true,
+                            AntiInputLag = false,
+                            AntiSticky = false,
+                            AntiShurikenLag = false,
+                            AntiBanana = false,
+                            AntiSnowball = false,
+                            AntiVoid = false,
+                            AutoReset = true,
+                            AutoLeave = true,
+                            LoopTP = false,
+                            CounterAttack = false,
+                            DestroyVoid = false,
+                            LoopApplyMethod = false,
+                            LoopApplyMethodServer = false,
+                            LoopApplyMethodT = false,
+                            LoopApplyMethodTServer = false,
+                            RagdollInNK = true,
+                            RagdollInRG = false,
+                            DeleteShurInNK = true,
+                            EKI = false,
+                            AutoHouse = false,
+                            Invisibility = false,
+                            GradientLine = false,
+                            AutoSlot = false,
+                            ControllingSomeone = false,
+                            AutoClicker = false,
+                            RagdollInAC = true,
+                            IndependentACPoses = false,
+                            CustomACPoseCenter = false,
+                            PlayerESP = false,
+                            PCLDESP = false,
+                            SmoothPCLD = true,
+                            StickyESP = false,
+                            BlackholeESP = false,
+                            Shaders = false,
+                            ChinaHat = false,
+                            Zoom = false,
+                            SmoothClickTP = true,
+                            CustomLine = false,
+                            CustomCrosshair = false,
+                            CameraNoclip = false,
+                            ForcefieldChar = false,
+                            CustomBlackHole = false,
+                            CustomBlackholeSound = false,
+                            BlackholeStaying = false,
+                            GOI = false,
+                            NonSwimmableWater = false,
+                            Grab = false,
+                            Aura = false,
+                            ExcludeTarget = true,
+                            ToyAuras = false,
+                            AuraVisualizer = false,
+                            ToyAuraVisualizer = false,
+                            SilentAim = false,
+                            SilentAimFOV = false,
+                            SilentAimIgnoreWhitelist = true,
+                            SilentAimTargetsOnly = false,
+                            PositionPrediction = false,
+                            DirectGrab = false,
+                            LagServer = false,
+                            PacketLagServer = false,
+                            AutoExplodeTarget = false,
+                            CoconutForms = false,
+                            BreakAllHoldables = false,
+                            HighlightBrokenParts = false,
+                            LoopApplyMethodEFServer = false,
+                            LoopApplyMethodEF = false,
+                            AutoClaimPlot = false,
+                            SoundSpam = false,
+                            FasterEscape = false,
+                            AutoServerHop = false,
+                            ServerHopIncludeFull = false,
+                            AutoRejoin = false,
+                            RejoinWithAntiLag = true,
+                            RejoinWithScript = false,
+                            OnlyAssignedKeybinds = false,
+                            WhitelistedBypass = false,
+                            AutoWhitelistFriends = false,
+                            ImmunityAntiGrab = false,
+                            ImmunityAntiKick = false,
+                            ImmunityAntiExplosion = false,
+}
+
+-- ==== Runtime toggle helpers (1-in-1 from 2.10) ====
+do
+                            tbl12.GetRuntimeGate = function(arg)
+                                local v24 = tbl7.RuntimeGates[arg]
+                                if v24 then
+                                    return v24
+                                end
+                                local bindableEvent = Instance.new("BindableEvent")
+                                tbl7.RuntimeGates[arg] = bindableEvent
+                                return bindableEvent
+                            end
+
+                            tbl12.SetRuntimeToggle = function(arg, arg2)
+                                tbl8[arg] = arg2
+                                local v24 = tbl7.RuntimeGates[arg]
+
+                                if v24 then
+                                    v24:Fire()
+                                end
+                            end
+
+                            tbl12.WaitForRuntimeToggle = function(arg)
+                                if tbl8[arg] then
+                                    return true
+                                end
+                                local v24 = tbl12.GetRuntimeGate(arg)
+
+                                while true do
+                                    v24.Event:Wait()
+                                    if not (flag11 or tbl8[arg]) then
+                                        continue
+                                    end
+                                    break
+                                end
+
+                                return not flag11
+                            end
+
+                            tbl12.WakeRuntimeGates = function()
+                                for _, runtimeGate in pairs(tbl7.RuntimeGates) do
+                                    runtimeGate:Fire()
+                                end
+                            end
+
+                            tbl12.WakeRuntimeGate = function(arg)
+                                local v24 = tbl7.RuntimeGates[arg]
+
+                                if v24 then
+                                    v24:Fire()
+                                end
+                            end
+
+                            tbl12.WaitForRuntimeCondition = function(arg, arg2)
+                                if arg2() then
+                                    return true
+                                end
+                                local v24 = tbl12.GetRuntimeGate(arg)
+
+                                while true do
+                                    v24.Event:Wait()
+                                    local v25 = flag11
+                                    local v26
+
+                                    if flag11 then
+                                        v26 = v25
+                                    else
+                                        v26 = arg2()
+                                    end
+
+                                    if not v26 then
+                                        continue
+                                    end
+                                    break
+                                end
+
+                                return not flag11
+                            end
+
+                            tbl12.IsMovementPhysicsEnabled = function()
+                                return tbl8.JumpPower or tbl8.Noclip
+                            end
+
+                            tbl12.IsToyAuraEffectsEnabled = function()
+                                local toysAuraSettings = tbl7.ToysAuraSettings
+                                return toysAuraSettings.Enabled and toysAuraSettings.OwnType == "Aura" or tbl8.ToyAuras and next(tbl7.ToyAuras) ~= nil
+                            end
+
+                            tbl12.SetRuntimeConnection = function(arg, arg2, arg3, arg4)
+                                local v24 = tbl7.RuntimeConnections[arg]
+
+                                if not arg3 then
+                                    if v24 then
+                                        v24:Disconnect()
+                                    end
+
+                                    tbl7.RuntimeConnections[arg] = nil
+                                    return
+                                end
+
+                                if v24 and v24.Connected then
+                                    return
+                                end
+                                tbl7.RuntimeConnections[arg] = arg2:Connect(arg4)
+                            end
+
+                            tbl12.DisconnectRuntimeConnections = function()
+                                for k, runtimeConnection in pairs(tbl7.RuntimeConnections) do
+                                    runtimeConnection:Disconnect()
+                                    tbl7.RuntimeConnections[k] = nil
+                                end
+                            end
+end
+
+-- ==== AntiGrab (1-in-1 from 2.10) ====
+                tbl12.AntiGrab = function()
+                    if flag11 then
+                        return
+                    end
+
+                    if isHeld.Value and tbl8.AntiGrab and not tbl7.States["Anti Grab"] then
+                        tbl11.Struggle:FireServer()
+                        local v23, v24, v25 = tbl12.Char()
+                        local torso = v23 and v23:FindFirstChild("Torso")
+                        local neck = torso and torso:FindFirstChild("Neck")
+                        if not (v25 and torso) then
+                            return
+                        end
+                        v25.RequiresNeck = false
+                        v25.AutoRotate = false
+                        tbl12.ResetVelocity(v24 or torso)
+                        local position = torso.Position
+                        local lookVector = torso.CFrame.LookVector
+                        local unit = Vector3.new(lookVector.X, 0, lookVector.Z).Unit
+                        tbl7.States["Anti Grab"] = true
+                        local flag12 = tbl9.AGType == "Escapes Anything, but buggy"
+                        local sit = tbl9.AGType == "Anti-Kill"
+                        local flag13 = tbl9.AGType == "No Ragdoll"
+
+                        if flag12 then
+                            task.spawn(tbl12.ExtraEscape)
+                        end
+
+                        local now3 = tick()
+                        local connection = nil
+                        local n36 = tick() + 0.033333333333333333
+                        local n37 = 0
+
+                        connection = RunService.RenderStepped:Connect(function(deltaTime)
+                            local now4 = tick()
+
+                            if now4 >= n36 then
+                                tbl11.Struggle:FireServer()
+                                n36 = now4 + 0.033333333333333333
+                            end
+
+                            if v24 and not flag12 and not flag13 and now4 >= n37 then
+                                local ragdollRemote = tbl11.RagdollRemote
+                                local fireServer = ragdollRemote.FireServer
+                                local n38
+
+                                if sit then
+                                    n38 = 0.11
+                                else
+                                    n38 = 0
+                                end
+
+                                fireServer(ragdollRemote, v24, n38)
+                                n37 = now4 + 0.033333333333333333
+                            end
+
+                            if flag12 and tick() - now3 > 2 then
+                                task.spawn(tbl12.ExtraEscape)
+                                now3 = tick()
+                            end
+
+                            local moveDirection = v25.MoveDirection
+                            local walkSpeed
+
+                            if tbl8.WalkSpeed and tbl9.WalkSpeed > 16 then
+                                walkSpeed = tbl9.WalkSpeed
+                            else
+                                walkSpeed = 16
+                            end
+
+                            if moveDirection.Magnitude > 0 then
+                                position += moveDirection * walkSpeed * deltaTime
+                            end
+
+                            if (currentCamera.CFrame.Position - currentCamera.Focus.Position).Magnitude < 1 then
+                                moveDirection = currentCamera.CFrame.LookVector
+                            end
+
+                            local vector = Vector3.new(moveDirection.X, 0, moveDirection.Z)
+
+                            if vector.Magnitude > 0 then
+                                unit = unit:Lerp(vector.Unit, math.min(deltaTime * 12, 1)).Unit
+                            end
+
+                            tbl12.ResetVelocity(v24 or torso)
+
+                            if v22 then
+                                local v26 = torso
+                                local v27 = v22
+                                position = v22.Position
+                                v26.CFrame = v27
+                                v22 = nil
+                            else
+                                torso.CFrame = CFrame.lookAt(position, position + unit)
+                            end
+
+                            v25.Sit = sit
+
+                            if not neck or not neck.Enabled then
+                                tbl12.ToggleCollisions(v23, false)
+                                tbl12.RepositionLimbs(v23, true)
+                            end
+
+                            for _, v26 in ipairs(v25:GetPlayingAnimationTracks()) do
+                                if v26.Animation.AnimationId == "rbxassetid://7047322890" then
+                                    v26:Stop()
+                                end
+                            end
+
+                            if v24 and v24:FindFirstChild("Scream") then
+                                v24.Scream.Playing = false
+                            end
+
+                            if not isHeld.Value or not tbl8.AntiGrab then
+                                tbl7.States["Anti Grab"] = false
+
+                                if sit then
+                                    task.delay(0.1, function()
+                                        if not v25.SeatPart then
+                                            v25.Sit = false
+                                            v25:ChangeState(Enum.HumanoidStateType.Running)
+                                        end
+                                    end)
+                                end
+
+                                v25.AutoRotate = true
+                                connection:Disconnect()
+                            end
+                        end)
+                    end
+                end
+
+-- ==== BreakLimb (1-in-1 from 2.10) ====
+                tbl12.BreakLimb = function(arg, arg2)
+                    local flag12 = arg == localPlayer
+                    if flag12 and tbl8.GucciAntiGrab then
+                        return fn18("Can't break limbs while in Gucci!")
+                    end
+                    local v24, v25, v26 = tbl12.Char(arg)
+                    local ragdolled = v26 and v26:FindFirstChild("Ragdolled")
+                    if not (v25 and v26 and v26.Health ~= 0 and ragdolled) then
+                        return
+                    end
+                    local children = v24:GetChildren()
+                    local flag13 = false
+
+                    for _, child in ipairs(children) do
+                        if child:IsA("BasePart") then
+                            if child.Name:find("Arm") and (arg2 == "Arms" or arg2 == "All") or child.Name:find("Leg") and (arg2 == "Legs" or arg2 == "All") then
+                                flag13 = true
+                                break
+                            end
+                        end
+                    end
+
+                    if not flag13 then
+                        return
+                    end
+
+                    if flag12 then
+                        tbl11.RagdollRemote:FireServer(v25, 0.35)
+                        local now3 = tick()
+
+                        while true do
+                            task.wait()
+                            if not (ragdolled.Value or tick() - now3 > 0.5) then
+                                continue
+                            end
+                            break
+                        end
+                    elseif not (tbl12.SNO(v25) and tbl12.Ragdoll(v24)) then
+                        return
+                    end
+
+                    if not ragdolled.Value then
+                        return
+                    end
+                    local cFrame2 = v25.CFrame
+
+                    for _, child in ipairs(children) do
+                        if child:IsA("BasePart") then
+                            if child.Name:find("Arm") and (arg2 == "Arms" or arg2 == "All") then
+                                tbl12.Teleport(child, CFrame.new(0, -100000, 0))
+                            elseif child.Name:find("Leg") and (arg2 == "Legs" or arg2 == "All") then
+                                tbl12.Teleport(child, CFrame.new(0, -100000, 0))
+                            end
+                        end
+                    end
+
+                    task.wait(0.15)
+                    if not v25.Parent then
+                        return
+                    end
+
+                    if flag12 then
+                        tbl12.Grab(v25)
+                        task.wait()
+
+                        for _, v27 in children, nil, nil do
+                            if v27.Parent then
+                                tbl12.ResetVelocity(v27)
+                            end
+                        end
+
+                        tbl11.RagdollRemote:FireServer(v25, 0)
+                    else
+                        workspace.FallenPartsDestroyHeight = -10000
+                        tbl12.Teleport(v25, CFrame.new(0, -11000, 0))
+                        task.wait()
+                        local v27 = workspace
+                        local fallenPartsDestroyHeight2
+
+                        if tbl8.DestroyVoid then
+                            fallenPartsDestroyHeight2 = (0/0)
+                        else
+                            fallenPartsDestroyHeight2 = -100
+                        end
+
+                        v27.FallenPartsDestroyHeight = fallenPartsDestroyHeight2
+
+                        if v25.Parent then
+                            tbl12.Teleport(v25, cFrame2)
+
+                            for _, v28 in children, nil, nil do
+                                if v28.Parent then
+                                    tbl12.ResetVelocity(v28)
+                                end
+                            end
+
+                            RunService.Heartbeat:Wait()
+
+                            for _, v28 in children, nil, nil do
+                                if v28.Parent then
+                                    tbl12.ResetVelocity(v28)
+                                end
+                            end
+
+                            if v25.Parent then
+                                tbl12.RNO(v25)
+                            end
+                        end
+                    end
+                end
+
+-- ==== DisableEndGrabEarly (adapted standalone) ====
+tbl12.DisableEndGrabEarly = function()
+    local grabEvents = ReplicatedStorage:FindFirstChild("GrabEvents")
+    if not grabEvents then
+        return
+    end
+    local endGrabEarly = grabEvents:FindFirstChild("EndGrabEarly")
+    if endGrabEarly then
+        endGrabEarly:Destroy()
+    end
+    local remoteEvent = Instance.new("RemoteEvent")
+    remoteEvent.Name = "EndGrabEarly"
+    remoteEvent.Parent = grabEvents
+    return remoteEvent
+end
+
+-- ==== PCLD helpers (1-in-1 from 2.10) ====
+                        tbl12.IsWaitingPCLD = function(arg)
+                            return arg and arg.Position == Vector3.zero
+                        end
+                        tbl12.DetectPCLD = function(arg)
+                            return tbl7.PCLD[arg]
+                        end
+
+-- ==== SpawnToy / DestroyToy / ExtraEscape (1-in-1 from 2.10) ====
+                    tbl12.SpawnToy = function(arg, arg2, arg3, arg4)
+                        if type(arg) ~= "string" or arg == "" then
+                            return
+                        end
+
+                        if tbl7.FailedToys[arg] then
+                            return
+                        end
+                        local n37 = tonumber(arg3) or 0
+
+                        if tbl7.States.Spawning or #tbl7.SpawnQueue > 0 then
+                            if n37 <= 0 then
+                                return
+                            end
+                            tbl7.SpawnOrder = tbl7.SpawnOrder + 1
+                            local tbl17 = { Priority = n37, Order = tbl7.SpawnOrder }
+                            table.insert(tbl7.SpawnQueue, tbl17)
+
+                            table.sort(tbl7.SpawnQueue, function(arg5, arg6)
+                                local flag12
+
+                                if arg5.Priority == arg6.Priority then
+                                    flag12 = arg5.Order < arg6.Order
+                                else
+                                    flag12 = arg5.Priority > arg6.Priority
+                                end
+
+                                return flag12
+                            end)
+
+                            while true do
+                                task.wait()
+                                if not (flag11 or not tbl7.States.Spawning and tbl7.SpawnQueue[1] == tbl17) then
+                                    continue
+                                end
+                                break
+                            end
+
+                            table.remove(tbl7.SpawnQueue, table.find(tbl7.SpawnQueue, tbl17))
+                            if flag11 then
+                                return
+                            end
+                        end
+
+                        local v22, v23 = tbl12.Char()
+                        if not v23 then
+                            return
+                        end
+                        local flag12 = inPlot.Value and not inOwnedPlot.Value
+                        if flag12 and tbl7.States.Owning then
+                            return
+                        end
+                        tbl7.States.Spawning = true
+
+                        if flag12 then
+                            tbl7.States.Owning = true
+                        end
+
+                        if localPlayer.CanSpawnToy.Value == false then
+                            repeat
+                                task.wait()
+                            until localPlayer.CanSpawnToy.Value
+                        end
+
+                        local cframe
+
+                        if flag12 then
+                            cframe = CFrame.new(0, 25, 0)
+                        else
+                            cframe = v23.CFrame + Vector3.new(0, 15, 0)
+                        end
+
+                        local n38 = CFrame.new((arg2 or cframe).Position) + Vector3.new(0, 0, 20)
+                        local rotation
+
+                        if workspace:FindFirstChild("RotateOrientPart") then
+                            rotation = workspace.RotateOrientPart.Rotation
+                        else
+                            rotation = Vector3.zero
+                        end
+
+                        local v24 = rotation
+                        local v25 = nil
+                        local connection = nil
+
+                        connection = v17.ChildAdded:Connect(function(child)
+                            if child.Name == arg then
+                                v25 = child
+
+                                if arg4 then
+                                    tbl7.ToyAuraReserved[child] = true
+                                end
+
+                                if connection then
+                                    connection:Disconnect()
+                                end
+                            end
+                        end)
+
+                        local cFrame2 = v23.CFrame
+                        local cframe2 = CFrame.new(0, 10, 0)
+                        local connection2 = nil
+
+                        if flag12 then
+                            RunService:BindToRenderStep("STClient", Enum.RenderPriority.Camera.Value - 1, function()
+                                v23.CFrame = cFrame2
+                            end)
+
+                            connection2 = RunService.Heartbeat:Connect(function()
+                                cFrame2 = v23.CFrame
+                                v23.CFrame = cframe2
+                            end)
+                        end
+
+                        local now3 = tick()
+
+                        task.spawn(function()
+                            tbl11.SpawnToy:InvokeServer(arg, n38, v24)
+                        end)
+
+                        while true do
+                            RunService.Heartbeat:Wait()
+
+                            if flag12 then
+                                task.spawn(function()
+                                    tbl11.SpawnToy:InvokeServer(arg, n38, v24)
+                                end)
+                            end
+
+                            if not (v25 or tick() - now3 > 1.3) then
+                                continue
+                            end
+                            break
+                        end
+
+                        if flag12 then
+                            RunService:UnbindFromRenderStep("STClient")
+
+                            if connection2 then
+                                connection2:Disconnect()
+                            end
+
+                            if v23 then
+                                v23.CFrame = cFrame2
+                            end
+                        end
+
+                        if connection then
+                            connection:Disconnect()
+                        end
+
+                        if not v25 then
+                            tbl7.FailedToys[arg] = true
+
+                            task.delay(2, function()
+                                tbl7.FailedToys[arg] = nil
+                            end)
+                        end
+
+                        tbl7.States.Spawning = false
+
+                        if flag12 then
+                            tbl7.States.Owning = false
+                        end
+
+                        return v25
+                    end
+                    tbl12.DestroyToy = function(arg)
+                        if arg and arg:IsA("Model") then
+                            tbl11.DestroyToy:FireServer(arg)
+                        end
+                    end
+                    tbl12.ExtraEscape = function()
+                        local v22, v23, v24 = tbl12.Char()
+                        if not v23 or not v24 or v24.Health == 0 or tbl7.States.Escaping or localPlayer.InPlot.Value then
+                            return
+                        end
+                        tbl7.States.Escaping = true
+                        local TractorGreen = tbl12.SpawnToy("TractorGreen", workspace.Waypoints.TudorHouse.CFrame)
+                        if not TractorGreen then
+                            tbl7.States.Escaping = false
+                            return
+                        end
+                        local vehicleSeat = TractorGreen:WaitForChild("VehicleSeat", 1)
+                        if not vehicleSeat then
+                            tbl7.States.Escaping = false
+                            return tbl12.DestroyToy(TractorGreen)
+                        end
+                        local now3 = tick()
+                        local flag12 = false
+                        v24.Sit = false
+                        vehicleSeat:Sit(v24)
+
+                        local connection = vehicleSeat.ChildAdded:Connect(function(child)
+                            if child.Name == "SeatWeld" then
+                                child.Enabled = false
+                                flag12 = true
+                                child:Destroy()
+                            end
+                        end)
+
+                        while true do
+                            fn20()
+                            if not (flag12 or tick() - now3 > 0.7) then
+                                continue
+                            end
+                            break
+                        end
+
+                        connection:Disconnect()
+                        v24.Sit = false
+                        tbl7.States.Escaping = false
+                        return tbl12.DestroyToy(TractorGreen)
+                    end
+
+-- ==== Protection engines: AntiBlobman/AntiInputLag/AntiExplosion/AntiBurn/AntiVoid/AntiKick/AntiKick2 (1-in-1 from 2.10) ====
+        if isHeld then isHeld:GetPropertyChangedSignal("Value"):Connect(tbl12.AntiGrab) end
+
+        task.spawn(function()
+            local v22 = nil
+            local boolValue = nil
+
+            local function fn21()
+                local v23
+                v23, v23 = tbl12.Char()
+
+                if v22 then
+                    if v22.Parent and v23 then
+                        v22.Parent = v23
+                    end
+
+                    v22 = nil
+                end
+
+                if boolValue then
+                    if boolValue.Parent then
+                        boolValue:Destroy()
+                    end
+
+                    boolValue = nil
+                end
+            end
+
+            while task.wait() do
+                if flag11 then
+                    fn21()
+                    return
+                end
+
+                if not tbl8.AntiBlobman then
+                    if v22 or boolValue then
+                        fn21()
+                    end
+
+                    if not tbl12.WaitForRuntimeToggle("AntiBlobman") then
+                        return
+                    end
+                end
+
+                local v23, v24, v25 = tbl12.Char()
+
+                if not v24 or not v25 then
+                    if v22 then
+                        v22:Destroy()
+                        v22 = nil
+                    end
+
+                    if boolValue then
+                        if boolValue.Parent then
+                            boolValue:Destroy()
+                        end
+
+                        boolValue = nil
+                    end
+                else
+                    local rootAttachment = not (v22 and v22.Parent) and v24:FindFirstChild("RootAttachment")
+
+                    if rootAttachment then
+                        task.wait(0.5)
+                        v22 = rootAttachment
+                        v22.Parent = ReplicatedStorage
+                        boolValue = Instance.new("BoolValue", v24)
+                        boolValue.Name = "RootAttachment"
+                    end
+
+                    if v24.Massless then
+                        v24.Massless = false
+                    end
+                end
+            end
+        end)
+
+        task.spawn(function()
+            local v22 = nil
+            local v23 = nil
+
+            while true do
+                task.wait(tbl9.InputLgDelay)
+
+                if flag11 then
+                    if v22 then
+                        tbl12.DestroyToy(v22)
+                    end
+
+                    return
+                else
+                    if not tbl8.AntiInputLag then
+                        if v22 then
+                            tbl12.DestroyToy(v22)
+                            v22 = nil
+                        end
+
+                        if not tbl12.WaitForRuntimeToggle("AntiInputLag") then
+                            break
+                        end
+                    end
+
+                    if not v23 or not v23.Parent then
+                        v23 = tbl12.DisableEndGrabEarly()
+                    end
+
+                    local v24, v25, v26 = tbl12.Char()
+
+                    if not v22 or not v22.Parent then
+                        v22 = tbl12.SpawnToy(tbl9.AntiInputType, CFrame.new(0, 1e20, 0), nil, true)
+                        if not v22 then
+                            continue
+                        end
+                    end
+
+                    local holdPart = v22 and v22:WaitForChild("HoldPart", 2)
+                    local holdItemRemoteFunction = holdPart and holdPart:WaitForChild("HoldItemRemoteFunction", 2)
+                    local dropItemRemoteFunction = holdItemRemoteFunction and holdPart:WaitForChild("DropItemRemoteFunction", 2)
+
+                    if v22.Name ~= tbl9.AntiInputType then
+                        tbl12.DestroyToy(v22)
+                    end
+
+                    pcall(function()
+                        if holdPart.RigidConstraint.Attachment1 ~= v24["Left Arm"].LeftGripAttachment and holdPart.RigidConstraint.Attachment1 ~= nil and holdPart.RigidConstraint.Attachment1 ~= v24["Right Arm"].RightGripAttachment then
+                            tbl12.DestroyToy(v22)
+                        end
+                    end)
+
+                    task.spawn(function()
+                        for _, v27 in pairs(v22:QueryDescendants("BasePart")) do
+                            v27.CanCollide = false
+
+                            if v27:IsA("MeshPart") or v27.Name == "Part" then
+                                v27.Transparency = tbl9.AILTransparency
+                            end
+                        end
+                    end)
+
+                    if v24 and v26 and v26.Health ~= 0 and holdItemRemoteFunction and dropItemRemoteFunction then
+                        task.spawn(function()
+                            local vector = Vector3.new
+                            dropItemRemoteFunction:InvokeServer(v22, CFrame.new(0, 1e20, 0), vector())
+                        end)
+
+                        task.spawn(function()
+                            holdItemRemoteFunction:InvokeServer(v22, v24)
+                        end)
+                    elseif not holdItemRemoteFunction or not dropItemRemoteFunction then
+                        tbl12.DestroyToy(v22)
+                        v22 = nil
+                    end
+                end
+            end
+        end)
+
+        if not tbl11.Explode then
+            return
+        end
+
+        workspace.ChildAdded:Connect(function(child)
+            local v22, v23, v24 = tbl12.Char()
+
+            if child.Name == "Part" and tbl8.AntiExplosion and v23 and v24 then
+                if (child.Position - v23.Position).Magnitude <= 20 then
+                    v23.Anchored = true
+                    task.wait(0.02)
+
+                    if not v24.SeatPart then
+                        v24.Sit = false
+                    end
+
+                    for _, v25 in pairs(v22:QueryDescendants("#RagdollLimbPart")) do
+                        v25.CanCollide = false
+                    end
+
+                    tbl12.ResetVelocity(v23)
+                    v23.Anchored = false
+                end
+            end
+        end)
+
+        task.spawn(function()
+            local extinguishPart = map.Hole.PoisonSmallHole:FindFirstChild("ExtinguishPart")
+            if not extinguishPart then
+                return
+            end
+
+            if extinguishPart:FindFirstChild("Tex") then
+                extinguishPart.Tex:Destroy()
+            end
+
+            extinguishPart.Transparency = 1
+
+            local function fn21(character)
+                if flag11 then
+                    return
+                end
+                local humanoidRootPart = character:WaitForChild("HumanoidRootPart", 2)
+                if not humanoidRootPart then
+                    return
+                end
+
+                humanoidRootPart.ChildAdded:Connect(function(child)
+                    if flag11 then
+                        return
+                    end
+
+                    if child.Name == "FireParticleEmitter" and tbl8.AntiBurn then
+                        local cFrame2 = extinguishPart.CFrame
+                        local fireLight = humanoidRootPart:FindFirstChild("FireLight")
+
+                        if fireLight then
+                            fireLight:Destroy()
+                        end
+
+                        child.Enabled = false
+                        local screenOverlayGui = playerGui:FindFirstChild("ScreenOverlayGui")
+                        screenOverlayGui = screenOverlayGui and screenOverlayGui:FindFirstChild("FireFade")
+
+                        if screenOverlayGui then
+                            screenOverlayGui.Visible = false
+                        end
+
+                        while true do
+                            extinguishPart.CFrame = humanoidRootPart.CFrame
+                            task.wait()
+                            if not (not child.Parent or not humanoidRootPart.Parent) then
+                                continue
+                            end
+                            break
+                        end
+
+                        extinguishPart.CFrame = cFrame2
+                    end
+                end)
+            end
+
+            localPlayer.CharacterAdded:Connect(fn21)
+            local v22 = tbl12.Char()
+
+            if v22 then
+                fn21(v22)
+            end
+        end)
+
+        task.spawn(function()
+            while task.wait(0.03) do
+                if flag11 then
+                    return
+                end
+
+                if not tbl8.AntiVoid and not tbl12.WaitForRuntimeToggle("AntiVoid") then
+                    return
+                end
+                local v22, v23 = tbl12.Char()
+                local flag12
+
+                if v23 then
+                    flag12 = v23.Position.Y >= 10000 or v23.Position.Y <= -500
+                else
+                    flag12 = v23
+                end
+
+                flag12 = flag12 and not ((v23.Position - part3.Position).Magnitude < 150)
+
+                if flag12 then
+                    tbl12.Teleport(v23, CFrame.new(0, 15, 0))
+                end
+            end
+        end)
+
+        do
+            local function fn21()
+                local n36 = os.clock() + 0.35
+
+                repeat
+                    local v22 = tbl12.DetectPCLD(localPlayer)
+                    if v22 and v22.Parent and not tbl12.IsWaitingPCLD(v22) then
+                        return v22
+                    end
+                    task.wait(0.05)
+                until flag11 or not tbl8.AntiKick or os.clock() >= n36
+            end
+
+            local function fn22(arg)
+                local NinjaShuriken = tbl12.SpawnToy("NinjaShuriken", arg.CFrame + Vector3.new(0, 15, 0), 3, true)
+                local stickyPart = NinjaShuriken and NinjaShuriken:WaitForChild("StickyPart", 1.5)
+                local stickyWeld = stickyPart and stickyPart:WaitForChild("StickyWeld", 1.5)
+                if stickyPart and stickyWeld and tbl12.SNO(stickyPart) then
+                    return NinjaShuriken, stickyPart, stickyWeld
+                end
+                tbl12.DestroyToy(NinjaShuriken)
+            end
+
+            task.spawn(function()
+                while task.wait(0.03) do
+                    if flag11 then
+                        return
+                    end
+
+                    if not tbl8.AntiKick then
+                        if v18 then
+                            tbl12.DestroyToy(v18)
+                            v18 = nil
+                        end
+
+                        if not tbl12.WaitForRuntimeToggle("AntiKick") then
+                            return
+                        end
+                    end
+
+                    local antiKickSettings = tbl7.AntiKickSettings
+                    local v22, v23, v24 = tbl12.Char()
+                    local ragdollTouchedHitbox = v23 and v23:FindFirstChild("RagdollTouchedHitbox")
+
+                    if v23 and v24 and ragdollTouchedHitbox and v24.Health > 0 then
+                        if localPlayer.InPlot.Value then
+                            while true do
+                                task.wait()
+                                if not (not localPlayer.InPlot.Value or localPlayer.InOwnedPlot.Value) then
+                                    continue
+                                end
+                                break
+                            end
+                        end
+
+                        if tbl9.AKType == "Shuriken" then
+                            local parent2, shurHighlight, highlight2, antiKick, forcefieldChar, transparency, isMeshPart
+
+                            if not (v18 and v18.Name == "ShurikenRSC" and v18:FindFirstChild("StickyPart") and v18.StickyPart:FindFirstChild("StickyWeld") and v18.StickyPart.StickyWeld.Part1 == ragdollTouchedHitbox) then
+                                local stickyPart = nil
+                                local stickyWeld, now3, flag12, flag13
+
+                                if not v18 or not v18.Parent then
+                                    tbl12.DestroyToy(v18)
+                                    v18 = nil
+                                    local v25 = fn21()
+                                    stickyWeld = nil
+
+                                    if v25 then
+                                        local v26
+                                        v26, stickyPart, stickyWeld = fn22(v25)
+                                        v18 = v26
+                                    end
+
+                                    if not v18 then
+                                        local v26
+                                        v26, stickyPart, stickyWeld = fn22(v23)
+                                        v18 = v26
+
+                                        if v18 then
+                                            v18.Name = "ShurikenRSC"
+
+                                            task.spawn(function()
+                                                local touchInterest = stickyPart:WaitForChild("TouchInterest", 2.5)
+
+                                                if touchInterest then
+                                                    touchInterest:Destroy()
+                                                end
+                                            end)
+
+                                            tbl11.StickyPartEvent:FireServer(stickyPart, ragdollTouchedHitbox, CFrame.new(0, -0.3, 0) * CFrame.Angles(1.5707963267948966, 0, 0))
+                                            now3 = tick()
+
+                                            while true do
+                                                fn20()
+                                                flag12 = stickyWeld.Part1 == ragdollTouchedHitbox or not stickyWeld.Parent or not ragdollTouchedHitbox.Parent or not v24.Parent
+                                                flag13 = flag12 or v24.Health == 0 or tick() - now3 > 0.5
+                                                if not flag13 then
+                                                    continue
+                                                end
+                                                break
+                                            end
+
+                                            parent2 = v18 and v18.Parent
+
+                                            if parent2 then
+                                                if not tbl8.AntiKick then
+                                                    tbl12.DestroyToy(v18)
+                                                    v18 = nil
+                                                else
+                                                    shurHighlight = v18:FindFirstChild("ShurHighlight")
+
+                                                    if not shurHighlight then
+                                                        shurHighlight = Instance.new("Highlight")
+                                                        shurHighlight.Name = "ShurHighlight"
+                                                        shurHighlight.Adornee = v18
+                                                        shurHighlight.Parent = v18
+                                                    end
+
+                                                    if shurHighlight.Enabled ~= antiKickSettings.Highlight then
+                                                        shurHighlight.Enabled = antiKickSettings.Highlight
+                                                    end
+
+                                                    if shurHighlight.FillColor ~= antiKickSettings.HighlightFill then
+                                                        shurHighlight.FillColor = antiKickSettings.HighlightFill
+                                                    end
+
+                                                    if shurHighlight.OutlineColor ~= antiKickSettings.HighlightOutl then
+                                                        shurHighlight.OutlineColor = antiKickSettings.HighlightOutl
+                                                    end
+
+                                                    if shurHighlight.FillTransparency ~= antiKickSettings.HighlightFT then
+                                                        shurHighlight.FillTransparency = antiKickSettings.HighlightFT
+                                                    end
+
+                                                    if shurHighlight.OutlineTransparency ~= antiKickSettings.HighlightOT then
+                                                        shurHighlight.OutlineTransparency = antiKickSettings.HighlightOT
+                                                    end
+
+                                                    highlight2 = antiKickSettings.Highlight
+
+                                                    if highlight2 then
+                                                        antiKick = highlight2
+                                                    else
+                                                        forcefieldChar = tbl8.ForcefieldChar
+                                                        antiKick = forcefieldChar and tbl7.CharacterHighlightAffects["Anti Kick"]
+                                                    end
+
+                                                    if antiKick then
+                                                        transparency = 0
+                                                    else
+                                                        transparency = antiKickSettings.Transparency
+                                                    end
+
+                                                    for _, child in ipairs(v18:GetChildren()) do
+                                                        if child:IsA("BasePart") then
+                                                            if tbl12.ApplyCharacterHighlightPart then
+                                                                tbl12.ApplyCharacterHighlightPart(child, "Anti Kick")
+                                                            end
+
+                                                            isMeshPart = child.Transparency ~= transparency and (child:IsA("MeshPart") or child.Name == "Part")
+
+                                                            if isMeshPart then
+                                                                child.Transparency = transparency
+                                                            end
+
+                                                            if child.CanCollide then
+                                                                child.CanCollide = false
+                                                            end
+
+                                                            if child.CanQuery then
+                                                                child.CanQuery = false
+                                                            end
+                                                        end
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                elseif v18 then
+                                    v18.Name = "ShurikenRSC"
+
+                                    task.spawn(function()
+                                        local touchInterest = stickyPart:WaitForChild("TouchInterest", 2.5)
+
+                                        if touchInterest then
+                                            touchInterest:Destroy()
+                                        end
+                                    end)
+
+                                    tbl11.StickyPartEvent:FireServer(stickyPart, ragdollTouchedHitbox, CFrame.new(0, -0.3, 0) * CFrame.Angles(1.5707963267948966, 0, 0))
+                                    now3 = tick()
+
+                                    while true do
+                                        fn20()
+                                        flag12 = stickyWeld.Part1 == ragdollTouchedHitbox or not stickyWeld.Parent or not ragdollTouchedHitbox.Parent or not v24.Parent
+                                        flag13 = flag12 or v24.Health == 0 or tick() - now3 > 0.5
+                                        if not flag13 then
+                                            continue
+                                        end
+                                        break
+                                    end
+
+                                    parent2 = v18 and v18.Parent
+
+                                    if parent2 then
+                                        if not tbl8.AntiKick then
+                                            tbl12.DestroyToy(v18)
+                                            v18 = nil
+                                        else
+                                            shurHighlight = v18:FindFirstChild("ShurHighlight")
+
+                                            if not shurHighlight then
+                                                shurHighlight = Instance.new("Highlight")
+                                                shurHighlight.Name = "ShurHighlight"
+                                                shurHighlight.Adornee = v18
+                                                shurHighlight.Parent = v18
+                                            end
+
+                                            if shurHighlight.Enabled ~= antiKickSettings.Highlight then
+                                                shurHighlight.Enabled = antiKickSettings.Highlight
+                                            end
+
+                                            if shurHighlight.FillColor ~= antiKickSettings.HighlightFill then
+                                                shurHighlight.FillColor = antiKickSettings.HighlightFill
+                                            end
+
+                                            if shurHighlight.OutlineColor ~= antiKickSettings.HighlightOutl then
+                                                shurHighlight.OutlineColor = antiKickSettings.HighlightOutl
+                                            end
+
+                                            if shurHighlight.FillTransparency ~= antiKickSettings.HighlightFT then
+                                                shurHighlight.FillTransparency = antiKickSettings.HighlightFT
+                                            end
+
+                                            if shurHighlight.OutlineTransparency ~= antiKickSettings.HighlightOT then
+                                                shurHighlight.OutlineTransparency = antiKickSettings.HighlightOT
+                                            end
+
+                                            highlight2 = antiKickSettings.Highlight
+
+                                            if highlight2 then
+                                                antiKick = highlight2
+                                            else
+                                                forcefieldChar = tbl8.ForcefieldChar
+                                                antiKick = forcefieldChar and tbl7.CharacterHighlightAffects["Anti Kick"]
+                                            end
+
+                                            if antiKick then
+                                                transparency = 0
+                                            else
+                                                transparency = antiKickSettings.Transparency
+                                            end
+
+                                            for _, child in ipairs(v18:GetChildren()) do
+                                                if child:IsA("BasePart") then
+                                                    if tbl12.ApplyCharacterHighlightPart then
+                                                        tbl12.ApplyCharacterHighlightPart(child, "Anti Kick")
+                                                    end
+
+                                                    isMeshPart = child.Transparency ~= transparency and (child:IsA("MeshPart") or child.Name == "Part")
+
+                                                    if isMeshPart then
+                                                        child.Transparency = transparency
+                                                    end
+
+                                                    if child.CanCollide then
+                                                        child.CanCollide = false
+                                                    end
+
+                                                    if child.CanQuery then
+                                                        child.CanQuery = false
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                            else
+                                stickyPart = v18:WaitForChild("StickyPart", 1.5)
+                                stickyWeld = stickyPart and stickyPart:WaitForChild("StickyWeld", 1.5)
+
+                                if not (stickyPart and stickyWeld) or not tbl12.SNO(stickyPart) then
+                                    tbl12.DestroyToy(v18)
+                                    v18 = nil
+                                elseif v18 then
+                                    v18.Name = "ShurikenRSC"
+
+                                    task.spawn(function()
+                                        local touchInterest = stickyPart:WaitForChild("TouchInterest", 2.5)
+
+                                        if touchInterest then
+                                            touchInterest:Destroy()
+                                        end
+                                    end)
+
+                                    tbl11.StickyPartEvent:FireServer(stickyPart, ragdollTouchedHitbox, CFrame.new(0, -0.3, 0) * CFrame.Angles(1.5707963267948966, 0, 0))
+                                    now3 = tick()
+
+                                    while true do
+                                        fn20()
+                                        flag12 = stickyWeld.Part1 == ragdollTouchedHitbox or not stickyWeld.Parent or not ragdollTouchedHitbox.Parent or not v24.Parent
+                                        flag13 = flag12 or v24.Health == 0 or tick() - now3 > 0.5
+                                        if not flag13 then
+                                            continue
+                                        end
+                                        break
+                                    end
+
+                                    parent2 = v18 and v18.Parent
+
+                                    if parent2 then
+                                        if not tbl8.AntiKick then
+                                            tbl12.DestroyToy(v18)
+                                            v18 = nil
+                                        else
+                                            shurHighlight = v18:FindFirstChild("ShurHighlight")
+
+                                            if not shurHighlight then
+                                                shurHighlight = Instance.new("Highlight")
+                                                shurHighlight.Name = "ShurHighlight"
+                                                shurHighlight.Adornee = v18
+                                                shurHighlight.Parent = v18
+                                            end
+
+                                            if shurHighlight.Enabled ~= antiKickSettings.Highlight then
+                                                shurHighlight.Enabled = antiKickSettings.Highlight
+                                            end
+
+                                            if shurHighlight.FillColor ~= antiKickSettings.HighlightFill then
+                                                shurHighlight.FillColor = antiKickSettings.HighlightFill
+                                            end
+
+                                            if shurHighlight.OutlineColor ~= antiKickSettings.HighlightOutl then
+                                                shurHighlight.OutlineColor = antiKickSettings.HighlightOutl
+                                            end
+
+                                            if shurHighlight.FillTransparency ~= antiKickSettings.HighlightFT then
+                                                shurHighlight.FillTransparency = antiKickSettings.HighlightFT
+                                            end
+
+                                            if shurHighlight.OutlineTransparency ~= antiKickSettings.HighlightOT then
+                                                shurHighlight.OutlineTransparency = antiKickSettings.HighlightOT
+                                            end
+
+                                            highlight2 = antiKickSettings.Highlight
+
+                                            if highlight2 then
+                                                antiKick = highlight2
+                                            else
+                                                forcefieldChar = tbl8.ForcefieldChar
+                                                antiKick = forcefieldChar and tbl7.CharacterHighlightAffects["Anti Kick"]
+                                            end
+
+                                            if antiKick then
+                                                transparency = 0
+                                            else
+                                                transparency = antiKickSettings.Transparency
+                                            end
+
+                                            for _, child in ipairs(v18:GetChildren()) do
+                                                if child:IsA("BasePart") then
+                                                    if tbl12.ApplyCharacterHighlightPart then
+                                                        tbl12.ApplyCharacterHighlightPart(child, "Anti Kick")
+                                                    end
+
+                                                    isMeshPart = child.Transparency ~= transparency and (child:IsA("MeshPart") or child.Name == "Part")
+
+                                                    if isMeshPart then
+                                                        child.Transparency = transparency
+                                                    end
+
+                                                    if child.CanCollide then
+                                                        child.CanCollide = false
+                                                    end
+
+                                                    if child.CanQuery then
+                                                        child.CanQuery = false
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        else
+                            parent2 = v18 and v18.Parent
+
+                            if parent2 then
+                                if not tbl8.AntiKick then
+                                    tbl12.DestroyToy(v18)
+                                    v18 = nil
+                                else
+                                    shurHighlight = v18:FindFirstChild("ShurHighlight")
+
+                                    if not shurHighlight then
+                                        shurHighlight = Instance.new("Highlight")
+                                        shurHighlight.Name = "ShurHighlight"
+                                        shurHighlight.Adornee = v18
+                                        shurHighlight.Parent = v18
+                                    end
+
+                                    if shurHighlight.Enabled ~= antiKickSettings.Highlight then
+                                        shurHighlight.Enabled = antiKickSettings.Highlight
+                                    end
+
+                                    if shurHighlight.FillColor ~= antiKickSettings.HighlightFill then
+                                        shurHighlight.FillColor = antiKickSettings.HighlightFill
+                                    end
+
+                                    if shurHighlight.OutlineColor ~= antiKickSettings.HighlightOutl then
+                                        shurHighlight.OutlineColor = antiKickSettings.HighlightOutl
+                                    end
+
+                                    if shurHighlight.FillTransparency ~= antiKickSettings.HighlightFT then
+                                        shurHighlight.FillTransparency = antiKickSettings.HighlightFT
+                                    end
+
+                                    if shurHighlight.OutlineTransparency ~= antiKickSettings.HighlightOT then
+                                        shurHighlight.OutlineTransparency = antiKickSettings.HighlightOT
+                                    end
+
+                                    highlight2 = antiKickSettings.Highlight
+
+                                    if highlight2 then
+                                        antiKick = highlight2
+                                    else
+                                        forcefieldChar = tbl8.ForcefieldChar
+                                        antiKick = forcefieldChar and tbl7.CharacterHighlightAffects["Anti Kick"]
+                                    end
+
+                                    if antiKick then
+                                        transparency = 0
+                                    else
+                                        transparency = antiKickSettings.Transparency
+                                    end
+
+                                    for _, child in ipairs(v18:GetChildren()) do
+                                        if child:IsA("BasePart") then
+                                            if tbl12.ApplyCharacterHighlightPart then
+                                                tbl12.ApplyCharacterHighlightPart(child, "Anti Kick")
+                                            end
+
+                                            isMeshPart = child.Transparency ~= transparency and (child:IsA("MeshPart") or child.Name == "Part")
+
+                                            if isMeshPart then
+                                                child.Transparency = transparency
+                                            end
+
+                                            if child.CanCollide then
+                                                child.CanCollide = false
+                                            end
+
+                                            if child.CanQuery then
+                                                child.CanQuery = false
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+
+        task.spawn(function()
+            while task.wait(0.2) do
+                if flag11 then
+                    return
+                end
+
+                if not tbl8.AntiKick2 and not tbl12.WaitForRuntimeToggle("AntiKick2") then
+                    return
+                end
+                local v22, v23, v24 = tbl12.Char()
+
+                if v24 then
+                    if not v24:GetAttribute("BrokenPCLD") or v24.Health <= 0 then
+                        local result = nil
+
+                        if v24.Health > 0 then
+                            fn18("Starting PCLD Break...", "PCLD Breaker")
+
+                            task.spawn(function()
+                                repeat
+                                    v24.Health = 0
+                                    v24:ChangeState(Enum.HumanoidStateType.Dead)
+                                    fn20()
+                                until result
+                            end)
+                        else
+                            fn18("Detected death, breaking PCLD again...", "PCLD Breaker")
+                        end
+
+                        result = localPlayer.CharacterAdded:Wait()
+                        local humanoid = result:WaitForChild("Humanoid", 5)
+
+                        if humanoid then
+                            local result2 = nil
+
+                            task.spawn(function()
+                                repeat
+                                    humanoid.Health = 0
+                                    humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+                                    fn20()
+                                until result2
+                            end)
+
+                            result2 = localPlayer.CharacterAdded:Wait()
+                            local humanoid2 = result2:WaitForChild("Humanoid", 5)
+
+                            if humanoid2 then
+                                humanoid2:SetAttribute("BrokenPCLD", true)
+                                fn18("Done!", "PCLD Breaker")
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+
+-- ==== AntiSnowball + AntiBanana engines (1-in-1 from 2.10) ====
+        task.spawn(function()
+            task.wait(0.5)
+
+            while task.wait(0.03) do
+                if flag11 then
+                    return
+                end
+
+                if not tbl8.AntiSnowball and not tbl12.WaitForRuntimeToggle("AntiSnowball") then
+                    return
+                end
+
+                if tbl8.GucciAntiGrab then
+                    repeat
+                        task.wait()
+                    until not tbl8.GucciAntiGrab
+
+                    task.wait(1)
+                end
+
+                if tbl8.AntiBanana then
+                    local v22 = tbl12.Char()
+
+                    if v22 and v22:FindFirstChild("Right Leg") then
+                        while true do
+                            task.wait()
+                            local v23 = tbl12.Char()
+                            if v23 and v23:FindFirstChild("Right Leg") then
+                                continue
+                            end
+                            break
+                        end
+                    end
+                end
+
+                local v22, v23, v24 = tbl12.Char()
+                local weldHRP = v23 and v23:FindFirstChild("WeldHRP")
+
+                if not (not weldHRP or not v24 or v24.Health == 0 or not v23) then
+                    tbl11.RagdollRemote:FireServer(v23, 0.5)
+
+                    if not v24.SeatPart then
+                        v24.Sit = false
+                    end
+
+                    v24.AutoRotate = true
+
+                    if weldHRP.Enabled then
+                        ContextActionService:UnbindAction("JumpRemover")
+                        v24:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+                        tbl12.RepositionLimbs(v22)
+                        tbl12.ToggleCollisions(v22, false, false, true)
+                    end
+                end
+            end
+        end)
+
+        task.spawn(function()
+            task.wait(2)
+
+            while task.wait(0.03) do
+                if flag11 then
+                    return
+                end
+
+                if not tbl8.AntiBanana and not tbl12.WaitForRuntimeToggle("AntiBanana") then
+                    return
+                end
+                local rightLeg, v22, v23 = tbl12.Char()
+                rightLeg = rightLeg and rightLeg:FindFirstChild("Right Leg")
+                local gucciAntiGrab = tbl8.GucciAntiGrab
+
+                if rightLeg and v22 and v23 and v23.Health ~= 0 and tbl12.IsNetworkOwner(v22) then
+                    if gucciAntiGrab then
+                        toggles.GucciAntiGrab:SetValue(false)
+                        task.wait(0.25)
+                    end
+
+                    v23.Sit = false
+                    v23.HipHeight = 2
+                    tbl12.BreakLimb(localPlayer, "Legs")
+                    local connection = nil
+
+                    connection = v23:GetPropertyChangedSignal("HipHeight"):Connect(function()
+                        if not tbl8.AntiBanana then
+                            return connection:Disconnect()
+                        end
+                        v23.HipHeight = 2
+                    end)
+
+                    local now3 = tick()
+
+                    while true do
+                        task.wait()
+                        if not (not rightLeg.Parent or v23.Health == 0 or tick() - now3 > 0.75) then
+                            continue
+                        end
+                        break
+                    end
+
+                    if gucciAntiGrab then
+                        toggles.GucciAntiGrab:SetValue(true)
+                    end
+                elseif v23 and v23.Health == 0 then
+                    localPlayer.CharacterAdded:Wait()
+                    task.wait(0.5)
+                end
+            end
+        end)
+
+
+
+-- test stubs for engine functions not included in standalone mode:
+tbl12.ApplyCharacterHighlightPart = tbl12.ApplyCharacterHighlightPart or function() end
+tbl12.Char = tbl12.Char or function() end
+tbl12.DestroyObject = tbl12.DestroyObject or function() end
+tbl12.FindNicePart = tbl12.FindNicePart or function() end
+tbl12.FormatPlayer = tbl12.FormatPlayer or function() end
+tbl12.GetCustomVelocity = tbl12.GetCustomVelocity or function() end
+tbl12.GetMagnitude = tbl12.GetMagnitude or function() end
+tbl12.Grab = tbl12.Grab or function() end
+tbl12.IsNetworkOwner = tbl12.IsNetworkOwner or function() end
+tbl12.IsPartOwner = tbl12.IsPartOwner or function() end
+tbl12.IsProtectedPlayer = tbl12.IsProtectedPlayer or function() end
+tbl12.Kill = tbl12.Kill or function() end
+tbl12.PivotTo = tbl12.PivotTo or function() end
+tbl12.PredictCFrame = tbl12.PredictCFrame or function() end
+tbl12.QueryParts = tbl12.QueryParts or function() end
+tbl12.RNO = tbl12.RNO or function() end
+tbl12.Ragdoll = tbl12.Ragdoll or function() end
+tbl12.RepositionLimbs = tbl12.RepositionLimbs or function() end
+tbl12.ResetVelocity = tbl12.ResetVelocity or function() end
+tbl12.SNO = tbl12.SNO or function() end
+tbl12.Teleport = tbl12.Teleport or function() end
+tbl12.ToggleCollisions = tbl12.ToggleCollisions or function() end
+tbl12.Void = tbl12.Void or function() end
+
+-- ==== PANEL (Resonance 2.9 look) ====
+-- TEST PANEL: Resonance 2.9 look (standalone test, ftap_hub.lua untouched)
+-- UI: Obsidian (same lib as FTAP HUB), layout copied from resonance 2.9 source
+local repo = "https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/"
+local Library = loadstring(game:HttpGet(repo .. "Library.lua"))()
+local ThemeManager = loadstring(game:HttpGet(repo .. "addons/ThemeManager.lua"))()
+local SaveManager = loadstring(game:HttpGet(repo .. "addons/SaveManager.lua"))()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local StatsService = game:GetService("Stats")
+local localPlayer = Players.LocalPlayer
+
+local state = {}
+
+local Window = Library:CreateWindow({
+    Title = "<b>Resonance</b>",
+    Footer = "<b>Project Resonance v2.9 | FTAP (TEST)</b>",
+    ToggleKeybind = Enum.KeyCode.RightShift,
+    Center = true,
+    AutoShow = true,
+    CornerRadius = 6,
+})
+
+local Tabs = {
+    Home = Window:AddTab("Home", "house"),
+    Player = Window:AddTab("Player", "person-standing"),
+    Combat = Window:AddTab("Combat", "hand"),
+    Invincibility = Window:AddTab("Invincibility", "shield"),
+    Target = Window:AddTab("Target", "crosshair"),
+    Blobman = Window:AddTab("Blobman", "venetian-mask"),
+    Toys = Window:AddTab("Toys", "shapes"),
+    Visual = Window:AddTab("Visual", "eye"),
+    AutoClicker = Window:AddTab("Auto-Clicker", "mouse-pointer-click"),
+    Keybinds = Window:AddTab("Keybinds", "keyboard"),
+    Misc = Window:AddTab("Misc", "funnel"),
+    Lists = Window:AddTab("Lists", "scroll-text"),
+    Settings = Window:AddTab("Settings", "settings"),
+}
+
+pcall(function()
+    Library:SetWatermarkVisibility(true)
+end)
+
+task.spawn(function()
+    while true do
+        local okFps, fps = pcall(function()
+            return math.floor(StatsService.Workspace.Heartbeat:GetValue())
+        end)
+        local okPing, ping = pcall(function()
+            return math.floor(StatsService.Network.ServerStatsItem["Data Ping"]:GetValue())
+        end)
+        pcall(function()
+            Library:SetWatermark(("Resonance %s | %s fps | %s ms"):format(
+                "v2.9", okFps and fps or 0, okPing and ping or 0))
+        end)
+        task.wait(1)
+    end
+end)
+
+do
+    local Greetings = Tabs.Home:AddLeftGroupbox("Greetings", "chess-queen")
+    pcall(function()
+        Greetings:AddImage("MyIcon", {
+            Image = string.format("rbxthumb://type=AvatarBust&id=%d&w=180&h=180", localPlayer.UserId),
+            Height = 180,
+            Color = Color3.new(1, 1, 1),
+        })
+    end)
+
+    local hour = tonumber(os.date("%H")) or 12
+    local greeting = "Night"
+    if hour >= 5 and hour < 12 then
+        greeting = "Morning"
+    elseif hour >= 12 and hour < 17 then
+        greeting = "Afternoon"
+    elseif hour >= 17 and hour < 21 then
+        greeting = "Evening"
+    end
+    Greetings:AddLabel({ Text = ("%s, <b>%s</b>"):format(greeting, localPlayer.DisplayName), DoesWrap = true })
+    Greetings:AddDivider()
+    Greetings:AddLabel({ Text = "Welcome to <b><font color=\"#fffb00\">Resonance (TEST PANEL)</font></b>", DoesWrap = true })
+    Greetings:AddLabel({ Text = "This is a visual test of the 2.9 panel layout", DoesWrap = true })
+end
+
+do
+    local Statistics = Tabs.Home:AddRightGroupbox("Statistics", "chart-no-axes-combined")
+    local timeLabel = Statistics:AddLabel({ Text = "Current time: 00:00" })
+    local verLabel = Statistics:AddLabel({ Text = ("Current script version: <b>%s</b>"):format("v2.9 TEST") })
+    local togglesLabel = Statistics:AddLabel({ Text = "Toggles currently enabled: 0" })
+    Statistics:AddDivider("Server Statistics")
+    Statistics:AddLabel("Game name: <b>Fling Things and People</b>")
+    local elapsedLabel = Statistics:AddLabel({ Text = "Elapsed time: 0 seconds" })
+
+    local startTime = os.clock()
+    task.spawn(function()
+        while true do
+            local elapsed = math.floor(os.clock() - startTime)
+            pcall(function()
+                timeLabel:SetText(("Current time: %02d:%02d"):format(math.floor(elapsed / 60), elapsed % 60))
+            end)
+            pcall(function()
+                elapsedLabel:SetText(("Elapsed time: %d seconds"):format(elapsed))
+            end)
+            local count = 0
+            for _ in pairs(state) do
+                count = count + 1
+            end
+            pcall(function()
+                togglesLabel:SetText(("Toggles currently enabled: %d"):format(count))
+            end)
+            task.wait(1)
+        end
+    end)
+end
+
+do
+    local Antis = Tabs.Invincibility:AddLeftGroupbox("Antis", "brick-wall-shield")
+
+    Antis:AddToggle("AntiGrab", {
+        Text = "Anti Grab",
+        Default = false,
+        Tooltip = "The most default anti-grab",
+        Callback = function(antiGrab)
+            tbl8.AntiGrab = antiGrab
+            tbl12.AntiGrab()
+        end,
+    })
+
+    Antis:AddToggle("GucciAntiGrab", {
+        Text = "[GUCCI] Anti Grab",
+        Default = false,
+        Tooltip = "Visual only in this test",
+        Callback = function(arg)
+            state.GucciAntiGrab = arg
+            pcall(function() Library:Notify("GUCCI Anti Grab is visual-only in this test", 3) end)
+        end,
+    })
+
+    Antis:AddToggle("AntiBlobman", {
+        Text = "Anti Blobman",
+        Default = false,
+        Tooltip = "People can't grab you using Blobman",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiBlobman", arg)
+        end,
+    })
+
+    Antis:AddToggle("AntiInputLag", {
+        Text = "Anti Network Ownership",
+        Default = false,
+        Tooltip = "Anti Blob-kill, etc.",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiInputLag", arg)
+        end,
+    })
+
+    Antis:AddToggle("AntiExplosion", {
+        Text = "Anti Explosion",
+        Default = false,
+        Tooltip = "Makes you not able to be exploded",
+        Callback = function(v)
+            tbl8.AntiExplosion = v
+        end,
+    })
+
+    Antis:AddToggle("AntiBurn", {
+        Text = "Anti Burn",
+        Default = false,
+        Tooltip = "Makes you not able to be burnt",
+        Callback = function(v)
+            tbl8.AntiBurn = v
+        end,
+    })
+
+    Antis:AddToggle("AntiVoid", {
+        Text = "Anti Void",
+        Default = false,
+        Tooltip = "Teleports you up if you go far down into the void",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiVoid", arg)
+        end,
+    })
+
+    Antis:AddToggle("AntiKick", {
+        Text = "Anti Kick",
+        Default = false,
+        Tooltip = "Default shuriken anti-kick",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiKick", arg)
+            tbl12.WakeRuntimeGate("PCLDTracking")
+        end,
+    })
+
+    Antis:AddToggle("AntiKick2", {
+        Text = "[Break PCLD] Anti Kick",
+        Default = false,
+        Tooltip = "Unable to get kicked at all",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiKick2", arg)
+        end,
+    })
+
+    Antis:AddToggle("AntiSticky", {
+        Text = "Anti Sticky",
+        Default = false,
+        Tooltip = "Protects your character from sticky toys",
+        Callback = function(antiSticky)
+            tbl8.AntiSticky = antiSticky
+
+            task.spawn(function()
+                local v17 = localPlayer.Character
+                while tbl8.AntiSticky and task.wait(0.1) do
+                    local v20 = tbl12.Char()
+
+                    if v20 then
+                        for _, v21 in pairs(v20:QueryDescendants("BasePart")) do
+                            for _, v22 in pairs(v21:GetConnectedParts()) do
+                                if not (v22.Name ~= "StickyPart" or v22:IsDescendantOf(v17) or v22:IsDescendantOf(workspace.PlotItems) and not localPlayer.InOwnedPlot.Value) then
+                                    for _, child in pairs(v22:GetChildren()) do
+                                        if child:IsA("TouchInterest") then
+                                            child:Destroy()
+                                        end
+                                    end
+
+                                    local parent2 = v22.Parent
+
+                                    if parent2 then
+                                        local v23 = tbl12.FindNicePart(parent2)
+
+                                        if v23 then
+                                            tbl12.Grab(v23)
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end,
+    })
+
+    Antis:AddToggle("AntiSnowball", {
+        Text = "Anti Snowball",
+        Default = false,
+        Tooltip = "Prevents you from getting snowballed",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiSnowball", arg)
+
+            if not arg then
+                local v20 = tbl12.Char()
+                if not v20 then
+                    return
+                end
+                tbl12.ToggleCollisions(v20, true)
+            end
+        end,
+    })
+
+    Antis:AddToggle("AntiBanana", {
+        Text = "Anti Banana",
+        Default = false,
+        Tooltip = "Bananas won't touch you",
+        Callback = function(arg)
+            tbl12.SetRuntimeToggle("AntiBanana", arg)
+        end,
+    })
+
+    Antis:AddToggle("AntiPaint", {
+        Text = "Anti Paint",
+        Default = false,
+        Tooltip = "You won't get painted",
+        Callback = function(antiPaint)
+            tbl8.AntiPaint = antiPaint
+
+            task.spawn(function()
+                local tbl16 = {}
+
+                local function fn21(descendant)
+                    if descendant:IsA("BasePart") and descendant.Name == "PaintPlayerPart" then
+                        descendant.CanTouch = not antiPaint
+
+                        if antiPaint then
+                            tbl16[descendant] = descendant:GetPropertyChangedSignal("CanTouch"):Connect(function()
+                                if not tbl8.AntiPaint then
+                                    return
+                                end
+                                descendant.CanTouch = false
+                            end)
+                        end
+                    end
+                end
+
+                for _, v20 in pairs(workspace:QueryDescendants("BasePart#PaintPlayerPart")) do
+                    fn21(v20)
+                end
+
+                if antiPaint then
+                    local connection = workspace.DescendantAdded:Connect(fn21)
+
+                    repeat
+                        task.wait()
+                    until not tbl8.AntiPaint
+
+                    connection:Disconnect()
+
+                    for _, v20 in pairs(tbl16) do
+                        v20:Disconnect()
+                    end
+                end
+            end)
+        end,
+    })
+
+    Antis:AddToggle("AntiPoison", {
+        Text = "Anti Poison",
+        Default = false,
+        Tooltip = "Poison parts won't kill you",
+        Callback = function(arg)
+            local hole = map:FindFirstChild("Hole")
+            local poisonBigHole = hole and hole:FindFirstChild("PoisonBigHole")
+            hole = hole and hole:FindFirstChild("PoisonSmallHole")
+
+            for _, v20 in pairs({ poisonBigHole, hole }) do
+                if v20 then
+                    local v21 = tbl12.Char()
+                    if v21 then
+                        local poisonHurtPart = v21:FindFirstChild("PoisonHurtPart")
+                        local paintPlayerPart = v21:FindFirstChild("PaintPlayerPart")
+
+                        if poisonHurtPart then
+                            poisonHurtPart.CanTouch = not arg
+                        end
+
+                        if paintPlayerPart then
+                            paintPlayerPart.CanTouch = not arg
+                        end
+                    end
+                end
+            end
+        end,
+    })
+
+    Antis:AddToggle("AntiInvis", {
+        Text = "Anti Invis",
+        Default = false,
+        Tooltip = "Visual only in this test",
+        Callback = function(arg)
+            state.AntiInvis = arg
+        end,
+    })
+end
+
+do
+    local Config = Tabs.Invincibility:AddRightGroupbox("Anti-Kick", "settings")
+    local antiKickSettings = tbl7.AntiKickSettings
+
+    local AntiKickHL = Config:AddToggle("AntiKickHL", {
+        Text = "Highlight",
+        Default = antiKickSettings.Highlight,
+        Tooltip = "Highlights the shuriken",
+        Callback = function(highlight)
+            antiKickSettings.Highlight = highlight
+        end,
+    })
+
+    AntiKickHL:AddColorPicker("AKFill", {
+        Default = antiKickSettings.HighlightFill,
+        Title = "Fill Color",
+        Callback = function(highlightFill)
+            antiKickSettings.HighlightFill = highlightFill
+        end,
+    })
+
+    AntiKickHL:AddColorPicker("AKOutline", {
+        Default = antiKickSettings.HighlightOutl,
+        Title = "Outline Color",
+        Callback = function(highlightOutl)
+            antiKickSettings.HighlightOutl = highlightOutl
+        end,
+    })
+
+    Config:AddSlider("FillTransAK", {
+        Text = "Fill Transparency",
+        Default = antiKickSettings.HighlightFT,
+        Min = 0,
+        Max = 1,
+        Rounding = 2,
+        Callback = function(highlightFT)
+            antiKickSettings.HighlightFT = highlightFT
+        end,
+    })
+
+    Config:AddSlider("OutlTransAK", {
+        Text = "Outline Transparency",
+        Default = antiKickSettings.HighlightOT,
+        Min = 0,
+        Max = 1,
+        Rounding = 2,
+        Callback = function(highlightOT)
+            antiKickSettings.HighlightOT = highlightOT
+        end,
+    })
+
+    Config:AddSlider("ShurTransAK", {
+        Text = "Shuriken Transparency",
+        Default = antiKickSettings.Transparency,
+        Min = 0,
+        Max = 1,
+        Rounding = 2,
+        Callback = function(transparency)
+            antiKickSettings.Transparency = transparency
+        end,
+    })
+end
+
+do
+    local Player = Tabs.Player:AddLeftGroupbox("Test Player", "person-standing")
+    Player:AddToggle("TestWalkSpeed", {
+        Text = "Walk Speed Override",
+        Default = false,
+        Callback = function(v)
+            state.TestWalkSpeed = v
+        end,
+    })
+    Player:AddSlider("TestWalkValue", {
+        Text = "Speed Value",
+        Default = 16,
+        Min = 16,
+        Max = 500,
+        Rounding = 0,
+        Callback = function(v)
+            state.TestWalkValue = v
+        end,
+    })
+end
+
+do
+    local Combat = Tabs.Combat:AddLeftGroupbox("Test Combat", "hand")
+    Combat:AddDropdown("TestCombatMode", {
+        Values = { "Mode A", "Mode B", "Mode C" },
+        Default = "Mode A",
+        Callback = function(v)
+            state.TestCombatMode = v
+        end,
+    })
+    Combat:AddButton({
+        Text = "Ping Test",
+        Func = function()
+            Library:Notify("Test button works!")
+        end,
+    })
+end
+
+do
+    local Keybinds = Tabs.Keybinds:AddLeftGroupbox("Test Keybind", "keyboard")
+    Keybinds:AddToggle("TestKeybindToggle", {
+        Text = "Keybind Test",
+        Default = false,
+        Callback = function(v)
+            state.TestKeybindToggle = v
+        end,
+    }):AddKeyPicker("TestKeybindK", {
+        Default = "RightControl",
+        SyncToggleState = true,
+        Mode = "Toggle",
+        Text = "Keybind Test",
+        NoUI = false,
+    })
+end
+
+for _, def in ipairs({
+    { "Target", "crosshair" },
+    { "Blobman", "venetian-mask" },
+    { "Toys", "shapes" },
+    { "Visual", "eye" },
+    { "AutoClicker", "mouse-pointer-click" },
+    { "Lists", "scroll-text" },
+}) do
+    local box = Tabs[def[1]]:AddLeftGroupbox("Test " .. def[1], def[2])
+    box:AddToggle("TestToggle" .. def[1], {
+        Text = def[1] .. " test toggle",
+        Default = false,
+        Callback = function(v)
+            state["TestToggle" .. def[1]] = v
+        end,
+    })
+end
+
+ThemeManager:SetLibrary(Library)
+SaveManager:SetLibrary(Library)
+ThemeManager:SetFolder("ResonanceTest")
+SaveManager:SetFolder("ResonanceTest")
+ThemeManager:ApplyToTab(Tabs.Settings)
+SaveManager:BuildConfigSection(Tabs.Settings)
+
+pcall(function()
+    Library:Notify("Resonance 2.9 test panel loaded")
+end)
