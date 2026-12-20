@@ -9,12 +9,12 @@ local Toggles = Library.Toggles
 
 Library.ForceCheckbox = false
 Library.ShowToggleFrameInKeybinds = true
-Library.CornerRadius = 20
-Library.Scheme.FontColor = Color3.fromHex("ffffff")
-Library.Scheme.MainColor = Color3.fromHex("0a0a0a")
-Library.Scheme.AccentColor = Color3.fromHex("8b5cf6")
-Library.Scheme.BackgroundColor = Color3.fromHex("000000")
-Library.Scheme.OutlineColor = Color3.fromHex("2a1a4a")
+Library.CornerRadius = 6
+Library.Scheme.FontColor = Color3.new(1, 1, 1)
+Library.Scheme.MainColor = Color3.fromRGB(25, 25, 25)
+Library.Scheme.AccentColor = Color3.fromRGB(125, 85, 255)
+Library.Scheme.BackgroundColor = Color3.fromRGB(15, 15, 15)
+Library.Scheme.OutlineColor = Color3.fromRGB(40, 40, 40)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -177,6 +177,7 @@ local tbl7 = {
     RuntimeGates = {},
     RuntimeConnections = {},
     Whitelisted = {},
+    BrokenPlots = {},
     ImmunePlayers = {},
     ImmuneShurikens = {},
 }
@@ -247,8 +248,12 @@ function tbl12.GetMagnitude(a, b)
     return (pa - pb).Magnitude
 end
 
-function tbl12.IsProtectedPlayer(plr)
-    return plr == LocalPlayer or tbl7.AdminImmune[plr] == true
+function tbl12.IsProtectedPlayer(plr, serverWide)
+    local protectedPlayer = tbl7.AdminImmune[plr] == true
+    if not protectedPlayer then
+        protectedPlayer = serverWide == true and tbl8.WhitelistedBypass and tbl7.Whitelisted[plr] == true
+    end
+    return protectedPlayer
 end
 
 function tbl12.ResetVelocity(part)
@@ -390,59 +395,189 @@ function tbl12.PredictCFrame(part, cf)
     return cf + tbl12.GetCustomVelocity(part) * ping
 end
 
+function tbl12.WhichPlot(plr)
+    local plots = Workspace:FindFirstChild("Plots")
+    if not plots then
+        return
+    end
+    for _, plot in ipairs(plots:GetChildren()) do
+        local area = plot:FindFirstChild("PlotArea")
+        if area then
+            for _, part in ipairs(Workspace:GetPartsInPart(area)) do
+                if Players:GetPlayerFromCharacter(part.Parent) == plr then
+                    local inOwnedPlot = plr:FindFirstChild("InOwnedPlot")
+                    return plot, inOwnedPlot and inOwnedPlot.Value
+                end
+            end
+        end
+    end
+end
+
+function tbl12.BreakPlot(plr)
+    local inPlot
+    local plot
+    if plr:IsA("Player") then
+        inPlot = plr:FindFirstChild("InPlot")
+        if not inPlot then
+            return
+        end
+        plot = tbl12.WhichPlot(plr)
+        if not plot then
+            return
+        end
+    else
+        plot = plr
+    end
+    if tbl7.BrokenPlots[plot.Name] then
+        return true
+    end
+    local area = plot:FindFirstChild("PlotArea")
+    if not area then
+        return
+    end
+    local shuriken = tbl12.SpawnToy("NinjaShuriken")
+    if not shuriken then
+        return
+    end
+    local stickyPart = shuriken and shuriken:WaitForChild("StickyPart", 0.4)
+    local stickyWeld = stickyPart and stickyPart:WaitForChild("StickyWeld", 0.4)
+    local cf = CFrame.new(1099511627776, 1099511627776, 1099511627776)
+    if plot.Name == "Plot5" then
+        cf = CFrame.new(2147483648, 2147483648, 2147483648)
+    end
+    if not stickyWeld or not StickyPartEvent or not tbl12.SNO(stickyPart) then
+        tbl12.DestroyToy(shuriken)
+        return false
+    end
+    StickyPartEvent:FireServer(stickyPart, area, cf)
+    local started = tick()
+    while true do
+        task.wait()
+        local attached = stickyWeld.Part1 == area and (not inPlot or not inPlot.Value)
+        if attached or not stickyWeld.Parent or tick() - started > 0.8 then
+            break
+        end
+    end
+    if not stickyWeld.Parent or stickyWeld.Part1 ~= area or (inPlot and inPlot.Value == true) then
+        tbl12.DestroyToy(shuriken)
+        return false
+    end
+    tbl7.BrokenPlots[plot.Name] = shuriken
+    shuriken.Destroying:Once(function()
+        tbl7.BrokenPlots[plot.Name] = nil
+    end)
+    return shuriken
+end
+
 function tbl12.Grab(part, cf)
     local _, root, hum = tbl12.Char()
     if not root or not hum or hum.Health == 0 or not part or not part.Parent or not part:IsA("BasePart") then return end
-    local n36 = (cf or root.CFrame) * CFrame.new(0, 1.593, 0)
+    local targetFrame = (cf or root.CFrame) * CFrame.new(0, 2.2, 0)
     local target = tbl12.PredictCFrame(part)
     if not tbl8.DirectGrab then
-        target = CFrame.new(n36.Position, target.Position)
+        target = CFrame.new(targetFrame.Position, target.Position)
     end
     pcall(function() SetNetworkOwner:FireServer(part, target) end)
 end
-function tbl12.SNO(part, timeout)
+
+function tbl12.SNO(part, timeout, condition)
     local char, root, hum = tbl12.Char()
     local head = char and char:FindFirstChild("Head")
-    local rag = hum and hum:FindFirstChild("Ragdolled")
-    if not (head and rag and root and hum and hum.Health > 0) then return false end
-    if not part or not part:IsA("BasePart") or not part.Parent then return false end
-    if tbl12.IsPartOwner(part) then return true end
-    if tbl7.States.Owning then return false end
+    local ragdolled = hum and hum:FindFirstChild("Ragdolled")
+    if not (head and ragdolled and root and hum and hum.Health > 0) then
+        return false
+    end
+    local spawn = Workspace:FindFirstChild("SpawnLocation")
+    if not part or not part:IsA("BasePart") or not part.Parent or (spawn and tbl12.GetMagnitude(part, spawn) > 10000000) then
+        return false
+    end
+    if tbl12.IsPartOwner(part) then
+        return true
+    end
+    if tbl7.States.Owning or (condition and not condition()) then
+        return false
+    end
 
-    local far = (root.Position - part.Position).Magnitude >= 31
+    local far = (root.Position - part.Position).Magnitude >= 45
+    local savedRoot = root.CFrame
+    local savedHead = head.CFrame
+    local hold = root.CFrame
+    local connection
+    local brokenPlot
+
+    if part.Name == "HumanoidRootPart" or part.Name == "Torso" then
+        local plr = Players:FindFirstChild(part.Parent.Name)
+        if plr then
+            local _, _, targetHum = tbl12.Char(plr)
+            if not targetHum or targetHum.Health == 0 then
+                return false
+            end
+            local inPlot = plr:FindFirstChild("InPlot")
+            if inPlot and inPlot.Value == true then
+                brokenPlot = tbl12.BreakPlot(plr)
+                if not brokenPlot then
+                    return false
+                end
+            end
+        end
+    end
+
     tbl7.States.Owning = true
-    local savedRoot, savedHead, hold = root.CFrame, head.CFrame, root.CFrame
-    local conn
+
     local function lock()
-        savedRoot, savedHead, hold = root.CFrame, head.CFrame, root.CFrame
-        RunService:BindToRenderStep("ErisClient", Enum.RenderPriority.Camera.Value - 1, function()
+        savedRoot = root.CFrame
+        savedHead = head.CFrame
+        hold = root.CFrame
+        RunService:BindToRenderStep("RSCClient", Enum.RenderPriority.Camera.Value - 1, function()
             root.CFrame = savedRoot
             head.CFrame = savedHead
         end)
-        conn = RunService.Heartbeat:Connect(function()
-            savedRoot, savedHead = root.CFrame, head.CFrame
-            root.CFrame, head.CFrame = hold, hold
+        connection = RunService.Heartbeat:Connect(function()
+            savedRoot = root.CFrame
+            savedHead = head.CFrame
+            root.CFrame = hold
+            head.CFrame = hold
         end)
     end
+
     local function unlock()
-        pcall(function() RunService:UnbindFromRenderStep("ErisClient") end)
-        if conn then conn:Disconnect() end
-        head.CFrame, root.CFrame = savedHead, savedRoot
+        pcall(function() RunService:UnbindFromRenderStep("RSCClient") end)
+        if connection then
+            connection:Disconnect()
+            connection = nil
+        end
+        if head and root then
+            head.CFrame = savedHead
+            root.CFrame = savedRoot
+        end
     end
 
     local ok, err = pcall(function()
-        if far then lock() end
-        timeout = timeout or 0.65
-        local t0 = tick()
-        while not flag11 and part.Parent and not tbl12.IsPartOwner(part) and hum.Health ~= 0 and root.Parent and tick() - t0 < timeout do
-            if far then hold = tbl12.PredictCFrame(part) - Vector3.new(0, 22, 0) end
+        if far then
+            lock()
+        end
+        timeout = timeout or 1.25
+        local started = tick()
+        while not flag11 and part.Parent and not tbl12.IsPartOwner(part) and hum.Health ~= 0 and root.Parent and (not condition or condition()) and tick() - started < timeout do
+            if far then
+                hold = tbl12.PredictCFrame(part) - Vector3.new(0, 22, 0)
+            end
             RunService.Heartbeat:Wait()
             tbl12.Grab(part, far and hold or nil)
         end
     end)
-    if far then pcall(unlock) end
+
+    if far then
+        pcall(unlock)
+    end
+    if brokenPlot then
+        task.delay(1, tbl12.DestroyToy, brokenPlot)
+    end
     tbl7.States.Owning = false
-    if not ok then warn(err) return false end
+    if not ok then
+        warn(err)
+        return false
+    end
     return tbl12.IsPartOwner(part)
 end
 
@@ -638,17 +773,19 @@ function tbl12.GetTargets(serverWide, selected)
     selected = selected or tbl7.SelectedPlayers
     local list = {}
     if serverWide then
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LocalPlayer and not tbl12.IsProtectedPlayer(p) then
-                table.insert(list, p)
+        for _, plr in ipairs(tbl7.PlayerList) do
+            if plr ~= LocalPlayer and not tbl12.IsProtectedPlayer(plr, true) then
+                table.insert(list, plr)
             end
         end
     else
-        for p, on in pairs(selected) do
-            if on and typeof(p) == "Instance" and p:IsA("Player") and p.Parent == Players and p ~= LocalPlayer then
-                if not tbl12.IsProtectedPlayer(p) then
-                    table.insert(list, p)
+        for plr, enabled in pairs(selected) do
+            if enabled and typeof(plr) == "Instance" and plr:IsA("Player") and plr.Parent == Players and plr ~= LocalPlayer then
+                if not tbl12.IsProtectedPlayer(plr) then
+                    table.insert(list, plr)
                 end
+            else
+                selected[plr] = nil
             end
         end
     end
@@ -684,37 +821,48 @@ end
 
 function tbl12.KickServer(useCooldown)
     local state = tbl7.KickServerState
-    if state.Running then return false end
+    if state.Running then
+        return false
+    end
     local now = os.clock()
     local targets = {}
-    for _, p in ipairs(tbl12.GetTargets(true)) do
-        local _, root, hum = tbl12.Char(p)
-        local ok = root and hum and hum.Health > 0
-        if ok and useCooldown then
-            ok = now - (tbl7.KickServerCooldowns[p] or -math.huge) >= 15
+    for _, plr in ipairs(tbl12.GetTargets(true, tbl7.SelectedPlayers)) do
+        local _, root, hum = tbl12.Char(plr)
+        local valid = root and hum and hum.Health > 0
+        if valid and useCooldown then
+            valid = now - (tbl7.KickServerCooldowns[plr] or -math.huge) >= 1.2
         end
-        if ok then table.insert(targets, p) end
+        if valid then
+            table.insert(targets, plr)
+        end
     end
-    if #targets == 0 then return false end
+    if #targets == 0 then
+        return false
+    end
     state.Running = true
-    tbl8.RagdollNow = true
+    local roots = {}
+    local locked = {}
+    local connection
     local lagWasOn = (Toggles.LagServer and Toggles.LagServer.Value) or false
-    pcall(function()
-        if Options.LinesAmount then
-            Options.LinesAmount:SetValue(11)
-        end
-        if Toggles.LagServer and not lagWasOn then
-            Toggles.LagServer:SetValue(true)
-        end
-    end)
 
-    local roots, locked = {}, {}
-    local conn
-    pcall(function()
+    local ok, result = pcall(function()
+        pcall(function()
+            if Options.LinesAmount then
+                Options.LinesAmount:SetValue(11)
+            end
+            if Toggles.LagServer then
+                if not lagWasOn then
+                    Toggles.LagServer:SetValue(true)
+                end
+                Toggles.LagServer:SetDisabled(true)
+            end
+        end)
         local _, myRoot, myHum = tbl12.Char()
-        if not (myRoot and myHum and myHum.Health > 0) then return end
+        if not (myRoot and myHum and myHum.Health > 0) then
+            return
+        end
         local origin = myRoot.Position
-        conn = RunService.Heartbeat:Connect(function()
+        connection = RunService.Heartbeat:Connect(function()
             for part, cf in pairs(locked) do
                 if part.Parent then
                     part.CFrame = cf
@@ -724,44 +872,65 @@ function tbl12.KickServer(useCooldown)
                 end
             end
         end)
-        for i, p in ipairs(targets) do
-            if flag11 then break end
-            local _, root, hum = tbl12.Char(p)
+        for i, plr in ipairs(targets) do
+            if flag11 then
+                break
+            end
+            local _, root, hum = tbl12.Char(plr)
             if root and hum and hum.Health > 0 then
-                if useCooldown then tbl7.KickServerCooldowns[p] = os.clock() end
+                if useCooldown then
+                    tbl7.KickServerCooldowns[plr] = os.clock()
+                end
                 if tbl12.SNO(root) then
-                    local ang = i / #targets * 6.283185307179586
-                    local cf = CFrame.new(origin + Vector3.new(math.cos(ang) * 15, 15, math.sin(ang) * 15))
+                    local angle = i / #targets * 6.283185307179586
+                    local cf = CFrame.new(origin + Vector3.new(math.cos(angle) * 15, 15, math.sin(angle) * 15))
                     table.insert(roots, root)
                     locked[root] = cf
                     tbl12.Teleport(root, cf)
-                    pcall(tbl12.NotifyKick, p)
                 end
             end
         end
         RunService.Heartbeat:Wait()
     end)
+
     task.spawn(function()
-        local untilT = os.clock() + 3
-        while not flag11 and os.clock() < untilT do RunService.Heartbeat:Wait() end
-        if conn then conn:Disconnect() end
+        local untilTime = os.clock() + 3
+        while not flag11 and os.clock() < untilTime do
+            RunService.Heartbeat:Wait()
+        end
+        if connection then
+            connection:Disconnect()
+            connection = nil
+        end
     end)
+
     task.wait(0.15)
-    for _, root in ipairs(roots) do if root.Parent then tbl12.RNO(root) end end
+    for _, root in ipairs(roots) do
+        if root.Parent then
+            tbl12.RNO(root)
+        end
+    end
     for _, root in ipairs(roots) do
         if not flag11 and root.Parent then
             task.spawn(tbl12.RemoveSticky, root.Parent)
         end
     end
     task.wait(6)
-    pcall(function()
-        if Toggles.LagServer and not lagWasOn then
-            Toggles.LagServer:SetValue(false)
-        end
-    end)
-    tbl8.RagdollNow = false
+    if not flag11 then
+        pcall(function()
+            if Toggles.LagServer then
+                Toggles.LagServer:SetDisabled(false)
+                if not lagWasOn then
+                    Toggles.LagServer:SetValue(false)
+                end
+            end
+        end)
+    end
     state.Running = false
-    return #roots > 0
+    if not ok then
+        warn("[FTAP] Target Kick Server failed: " .. tostring(result))
+    end
+    return ok and #roots > 0
 end
 
 tbl7.MethodQueue = { Workers = {}, Generations = {}, LoopTokens = {}, Epoch = 0 }
@@ -950,7 +1119,7 @@ function tbl12.Kill(plr)
         hum:ChangeState(Enum.HumanoidStateType.Dead)
         tbl12.DestroyObject(char, root)
         killDebounce[char] = true
-        task.delay(1, function()
+        task.defer(function()
             killDebounce[char] = nil
         end)
     end
@@ -1129,10 +1298,6 @@ function tbl12.ProcessPlayer(plr, isLoop, isServer)
 
     if useVoid then
         run("Kick", tbl12.Void)
-        pcall(tbl12.NotifyKick, plr)
-        if tbl8.DeleteShurInNK then
-            task.spawn(tbl12.RemoveSticky, root)
-        end
     end
 
     if methods.Kill then
@@ -2493,38 +2658,17 @@ function tbl12.FormatPlayer(arg, arg2, arg3)
     return string.format("%s (@%s)", plr.DisplayName, plr.Name)
 end
 
-local NotifSounds = {
-    "rbxassetid://134119055334162",
-    "rbxassetid://135103601014582",
-    "rbxassetid://126172750038425",
-}
-local NamedNotifSounds = {
-    IPhone = "rbxassetid://139746569667955",
-    Ding = "rbxassetid://97643101798871",
-    ["Steam Notification"] = "rbxassetid://139308638407157",
-    ["Steam Achievement"] = "rbxassetid://78959439349986",
-    Mobile = "rbxassetid://131935970184832",
-    Blump = "rbxassetid://129485210015224",
-    Alert = "rbxassetid://134026118100102",
-    Soundful = "rbxassetid://105733192844099",
-    Drum = "rbxassetid://96628258513206",
-}
-
 tbl7.NotificationSettings = {
     Enabled = true,
     Events = {
         ["Kicked Player"] = true,
         ["Player Left"] = true,
         ["Player Rejoined"] = true,
-        ["Packet Lag"] = true,
-        ["Line Lag"] = true,
-        ["Friend Join"] = true,
     },
     Templates = {
         ["Kicked Player"] = "%kickedPlayer% has been kicked.",
-        ["Player Left"] = "%leftPlayer% left the server.",
+        ["Player Left"] = "%leftPlayer% left and was removed from %listCount% list(s).",
         ["Player Rejoined"] = "%rejoinedPlayer% rejoined and was restored to %listCount% list(s).",
-        ["Friend Join"] = "%friendPlayer% (friend) joined the server.",
     },
 }
 tbl7.KickLogs = setmetatable({}, { __mode = "k" })
@@ -2532,82 +2676,138 @@ tbl7.PacketData = setmetatable({}, { __mode = "k" })
 tbl7.LineData = setmetatable({}, { __mode = "k" })
 tbl7.PlayerDropdowns = tbl7.PlayerDropdowns or {}
 tbl9.BlackHoles = 0
-tbl8.NotifSoundEnabled = true
 tbl9.NotifVolume = 1
-tbl9.KickNotifSound = "Random"
-tbl9.LeaveNotifSound = "Random"
-local _notifLastSound = nil
+tbl9.CustomNotificationSound = "rbxassetid://97643101798871"
 
-local function playNotifSound(kind)
-    if not tbl8.NotifSoundEnabled then return end
-    local pick = (kind == "leave" or kind == "rejoin" or kind == "friend") and tbl9.LeaveNotifSound or tbl9.KickNotifSound
-    local soundId
-    if pick == "Random" or not pick or pick == "" then
-        local pool = {}
-        for _, id in ipairs(NotifSounds) do
-            if id ~= _notifLastSound then table.insert(pool, id) end
-        end
-        if #pool == 0 then pool = NotifSounds end
-        soundId = pool[math.random(1, #pool)]
-    else
-        soundId = NamedNotifSounds[pick] or pick
-        if not tostring(soundId):find("rbxassetid") then
-            soundId = "rbxassetid://" .. tostring(soundId):gsub("%D", "")
-        end
+local function fn18(desc, title, soundId, time, force)
+    if flag11 or (not force and not tbl7.NotificationSettings.Enabled) then
+        return
     end
-    _notifLastSound = soundId
     pcall(function()
-        local sound = Instance.new("Sound")
-        sound.SoundId = soundId
-        sound.Volume = (tbl9.NotifVolume or 1) * 0.4
-        sound.Parent = Workspace
-        sound:Play()
-        Debris:AddItem(sound, 5)
+        Library:Notify({
+            Title = title or "FTAP",
+            Description = tostring(desc),
+            Time = time or 5,
+            SoundId = soundId or (tbl9.CustomNotificationSound ~= "" and tbl9.CustomNotificationSound) or "rbxassetid://97643101798871",
+            BigIcon = "rbxassetid://95080673394037",
+            Volume = tbl9.NotifVolume or 1,
+            IconColor = Color3.new(1, 1, 1),
+        })
     end)
 end
 
-local function fn18(desc, title, soundId, time)
-    if flag11 then return end
-    if not tbl7.NotificationSettings.Enabled then return end
-    playNotifSound(title)
-end
-
 function tbl12.NotifyEvent(eventName, vars, title)
-    local ns = tbl7.NotificationSettings
-    if not ns.Enabled or not ns.Events[eventName] then
+    local settings = tbl7.NotificationSettings
+    if not settings.Enabled or not settings.Events[eventName] then
         return
     end
-    local str6 = ns.Templates[eventName]
-    if type(str6) ~= "string" then
-        if eventName == "Packet Lag" or eventName == "Line Lag" then
-            fn18(vars and vars.message or eventName, title or eventName, nil, vars and vars.time or 5)
-            return
-        end
+    local message = settings.Templates[eventName]
+    if type(message) ~= "string" then
         return
     end
-    for k, v24 in pairs(vars or {}) do
-        str6 = str6:gsub("%" .. k .. "%", function()
-            return tostring(v24)
+    for key, value in pairs(vars or {}) do
+        message = message:gsub("%%" .. key .. "%%", function()
+            return tostring(value)
         end)
     end
-    fn18(str6, title or eventName)
+    fn18(message, title or eventName)
 end
 
-tbl7.KickLogsById = tbl7.KickLogsById or {}
-
 function tbl12.NotifyKick(plr)
-    if not plr then return end
-    if not tbl7.NotificationSettings or not tbl7.NotificationSettings.Enabled then return end
-    if tbl7.NotificationSettings.Events and tbl7.NotificationSettings.Events["Kicked Player"] == false then
+    if not plr then
         return
     end
-    local uid = plr.UserId
-    if tbl7.KickLogsById[uid] and (os.clock() - tbl7.KickLogsById[uid]) < 8 then
-        return
-    end
-    tbl7.KickLogsById[uid] = os.clock()
     tbl7.KickLogs[plr] = true
-    pcall(playNotifSound, "kick")
+    tbl12.NotifyEvent("Kicked Player", { kickedPlayer = tbl12.FormatPlayer(plr) }, "Player Kicked")
+end
+
+Library:GiveSignal(Workspace.ChildAdded:Connect(function(child)
+    if flag11 or child.Name ~= "BlackHoleKick" then
+        return
+    end
+    tbl9.BlackHoles = tbl9.BlackHoles + 1
+    for _, plr in ipairs(tbl7.PlayerList) do
+        if plr ~= LocalPlayer and not tbl7.KickLogs[plr] then
+            local char = plr.Character
+            local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("realHrp"))
+            if root and root.Anchored then
+                tbl12.NotifyEvent("Kicked Player", { kickedPlayer = tbl12.FormatPlayer(plr) }, "Player Kicked")
+                tbl7.KickLogs[plr] = true
+                break
+            end
+        end
+    end
+end))
+
+do
+    local leftDropdowns = {}
+
+    local function hasPlayer(dropdown, plr)
+        for _, value in pairs(dropdown.Dropdown.Values or {}) do
+            if value == plr then
+                return true
+            end
+        end
+        return false
+    end
+
+    Players.PlayerRemoving:Connect(function(plr)
+        if flag11 then
+            return
+        end
+        local changed = {}
+        for _, dropdown in ipairs(tbl7.PlayerDropdowns) do
+            if dropdown.Selected[plr] == true then
+                dropdown.Selected[plr] = nil
+                dropdown.Values[plr] = nil
+                table.insert(changed, dropdown)
+            end
+        end
+        if #changed == 0 then
+            return
+        end
+        tbl12.NotifyEvent("Player Left", {
+            leftPlayer = tbl12.FormatPlayer(plr),
+            listCount = #changed,
+        }, "Player Left")
+        leftDropdowns[plr.UserId] = changed
+    end)
+
+    Players.PlayerAdded:Connect(function(plr)
+        local changed = leftDropdowns[plr.UserId]
+        if not changed or flag11 then
+            return
+        end
+        leftDropdowns[plr.UserId] = nil
+        for _, dropdown in ipairs(changed) do
+            if not hasPlayer(dropdown, plr) and dropdown.Dropdown.AddValues then
+                pcall(function() dropdown.Dropdown:AddValues({ plr }) end)
+            end
+            if dropdown.Multi == false then
+                pcall(function() dropdown.Dropdown:SetValue(plr) end)
+                table.clear(dropdown.Values)
+                dropdown.Values[plr] = true
+                table.clear(dropdown.Selected)
+                dropdown.Selected[plr] = true
+            else
+                local values = {}
+                for key, value in pairs(dropdown.Selected or {}) do
+                    values[key] = value
+                end
+                values[plr] = true
+                pcall(function() dropdown.Dropdown:SetValue(values) end)
+                table.clear(dropdown.Values)
+                for key, value in pairs(values) do
+                    dropdown.Values[key] = value
+                end
+                dropdown.Selected[plr] = true
+            end
+        end
+        tbl12.NotifyEvent("Player Rejoined", {
+            rejoinedPlayer = tbl12.FormatPlayer(plr),
+            listCount = #changed,
+        }, "Player Rejoined")
+    end)
 end
 
 
@@ -2896,6 +3096,23 @@ local TOOL_CONFIGS = {
     },
 }
 
+local AK_POSITIONS = {
+    Back = { X = 0, Y = 0, Z = 0 },
+    InPlayer = { X = 0, Y = -0.3, Z = 0 },
+    Side = { ABS = true, X = -1, Y = -1.7, Z = 0.5, FLAT_Y = 361, OFFSET_X = 195, ANGLE_Z = 90 },
+}
+
+local AntiKickMountDisplay = {
+    "Pickaxe on Back",
+    "Cleaver at Side",
+    "Shuriken InPlayer",
+}
+local AntiKickMountPresets = {
+    ["Pickaxe on Back"] = { Tool = "ToolPickaxe", Pos = "Back" },
+    ["Cleaver at Side"] = { Tool = "ToolCleaver2", Pos = "Side" },
+    ["Shuriken InPlayer"] = { Tool = "NinjaShuriken", Pos = "InPlayer" },
+}
+
 local KickCfg = {
     Tinko = false,
     kickitemToggle = false,
@@ -2905,6 +3122,7 @@ local KickCfg = {
     AntikickLeaveToggle = false,
     kickitemName = "SpookyCandle1",
     antiKickToolName = "ToolPickaxe",
+    antiKickPosName = "Back",
 }
 local shurikenAntiKickActive = false
 local expandedStickies = {}
@@ -3015,8 +3233,21 @@ local function StickTool(tool, cfg, toolKey)
     local mult = currentMult[toolKey] or 0.5
     ExpandSticky(tool, cfg, mult)
 
-    local attachOffset = CFrame.new(cfg.POS_X or 0, cfg.POS_Y or 0, cfg.POS_Z or 0)
-    local attachAngle = BuildAttachAngle(cfg)
+    local posCfg = AK_POSITIONS[KickCfg.antiKickPosName or "Back"] or AK_POSITIONS.Back
+    local attachOffset
+    if posCfg.ABS then
+        attachOffset = CFrame.new(posCfg.X, posCfg.Y, posCfg.Z)
+    else
+        attachOffset = CFrame.new((cfg.POS_X or 0) + posCfg.X, (cfg.POS_Y or 0) + posCfg.Y, (cfg.POS_Z or 0) + posCfg.Z)
+    end
+    local attachAngle
+    if posCfg.FLAT_Y then
+        attachAngle = CFrame.Angles(0, math.rad(posCfg.FLAT_Y), 0)
+            * CFrame.Angles(math.rad(posCfg.OFFSET_X or 0), math.rad(posCfg.OFFSET_Y or 0), math.rad(posCfg.OFFSET_Z or 0))
+            * CFrame.Angles(0, 0, math.rad(posCfg.ANGLE_Z or 90))
+    else
+        attachAngle = BuildAttachAngle(cfg)
+    end
     local attachCombined = attachOffset * attachAngle
     local targetCFrame = firePart.CFrame * attachCombined
     pcall(function() tool:PivotTo(targetCFrame) end)
@@ -3157,7 +3388,6 @@ function stopAntiKick()
     KickCfg.ToolAntiKick = false
     ClearAntiKickTools()
 end
-
 task.spawn(function()
     while task.wait() do
         if flag11 then break end
@@ -3525,7 +3755,9 @@ function tbl12.DestroyServer()
 
         local players = {}
         for _, plr in pairs(Players:GetPlayers()) do
-            if plr ~= LocalPlayer then table.insert(players, plr) end
+            if plr ~= LocalPlayer and not tbl12.IsProtectedPlayer(plr, true) then
+                table.insert(players, plr)
+            end
         end
         if #players == 0 then
             All_stopLineLag()
@@ -3597,7 +3829,9 @@ function tbl12.RagKickAll()
 
     local allPlayers = {}
     for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then table.insert(allPlayers, player) end
+        if player ~= LocalPlayer and not tbl12.IsProtectedPlayer(player, true) then
+            table.insert(allPlayers, player)
+        end
     end
     if #allPlayers == 0 then
         AllTabState.ragActive = false
@@ -5398,7 +5632,7 @@ tbl12.CreatePlayerDropdown = function(arg, arg2, arg3, arg4, arg5, arg6, arg7)
 
     local function fn21(arg8)
         if tbl12.IsProtectedPlayer(arg8) then
-            return ftapNotify("This player has Resonance immunity.")
+            return ftapNotify("This player has FTAP immunity.")
         end
 
         if not flag13 then
@@ -5461,6 +5695,25 @@ local Window = Library:CreateWindow({
     Center = true,
     AutoShow = true,
     Resizable = true,
+    EnableSidebarResize = true,
+    CornerRadius = 6,
+    Compact = true,
+    Animations = {
+        ToggleWindow = false,
+        TabSwitch = true,
+        Dropdown = true,
+        Groupbox = true,
+        KeyPicker = true,
+    },
+    TabSwipeFrom = "Auto",
+    TabButtonsStyle = {
+        Gap = 3,
+        Padding = 8,
+        CornerRadius = 6,
+        Indicator = true,
+        IndicatorWidth = 2,
+        IndicatorHeight = 20,
+    },
     ToggleKeybind = Enum.KeyCode.C,
 })
 
@@ -5507,17 +5760,27 @@ end)
 
 local Tabs = {
     Home = Window:AddTab("Home", "house", "Profile, statistics"),
-    Tergit = Window:AddTab("Tergit", "crosshair", "Single/multiple target actions"),
-    FOX = Window:AddTab("FOX", "focus", "Aimbot"),
-    Lag = Window:AddTab("Lag", "activity", "Lag and destruction"),
-    Anti = Window:AddTab("Anti", "shield", "Defense"),
-    Pallets = Window:AddTab("Pallets", "package", "Anti Fall"),
-    Gamepasses = Window:AddTab("Gamepasses", "dollar-sign", "Gamepass features"),
+    Player = Window:AddTab("Player", "person-standing", "Things you can apply to yourself"),
+    Combat = Window:AddTab("Combat", "hand", "Grab/Line/Auras stuff"),
+    Invincibility = Window:AddTab("Invincibility", "shield", "Defense"),
+    Target = Window:AddTab("Target", "crosshair", "Single/multiple target actions"),
+    Blobman = Window:AddTab("Blobman", "venetian-mask", "Single/multiple Blobman target actions"),
+    Toys = Window:AddTab("Toys", "shapes", "Actions you can do with Toys"),
     Visual = Window:AddTab("Visual", "eye", "Stuff only you can see"),
-    GrabControl = Window:AddTab("Grab Control", "hand", "Make figures out of players"),
-    Whitelist = Window:AddTab("Whitelist", "shield-check", "Whitelist and immunity"),
-    Misc = Window:AddTab("Misc", "settings-2", "Other things"),
+    AutoClicker = Window:AddTab("Auto-Clicker", "mouse-pointer-click", "Make figures out of players"),
+    Keybinds = Window:AddTab("Keybinds", "keyboard", "Keybinds you can press for specific action"),
+    Misc = Window:AddTab("Misc", "funnel", "Other things"),
+    Lists = Window:AddTab("Lists", "scroll-text", "Miscellaneous useful dropdowns"),
+    Settings = Window:AddTab("Settings", "settings", "GUI Settings"),
 }
+Tabs.Tergit = Tabs.Target
+Tabs.FOX = Tabs.Combat
+Tabs.Lag = Tabs.Combat
+Tabs.Anti = Tabs.Invincibility
+Tabs.Pallets = Tabs.Toys
+Tabs.Gamepasses = Tabs.Player
+Tabs.GrabControl = Tabs.AutoClicker
+Tabs.Whitelist = Tabs.Lists
 
 do
     local Whitelist = Tabs.Whitelist:AddLeftGroupbox("Whitelist", "shield-check")
@@ -6452,7 +6715,7 @@ do
 
                     if tbl8.AutoReset then
                         if tbl9.KickFlags >= 4 and tbl8.AutoLeave then
-                            return LocalPlayer:Kick("Resonance (Auto Reset)\nAvoided Kick")
+                            return LocalPlayer:Kick("FTAP (Auto Reset)\nAvoided Kick")
                         end
                         local v22, v23, v24 = tbl12.Char()
 
@@ -6470,7 +6733,6 @@ do
         end
     end
 end
-
 do
     local espConfig = tbl7.ESPConfig
     local function fn21(arg, arg2, arg3)
@@ -7608,6 +7870,14 @@ local function makePlayerDropdown(groupbox, name, selectedTable)
             end
         end,
     })
+    table.insert(tbl7.PlayerDropdowns, {
+        Dropdown = dd,
+        Selected = selectedTable,
+        Values = selectedTable,
+        Index = name,
+        Multi = true,
+    })
+
     task.defer(function()
         if not dd then return end
         local function refresh()
@@ -8904,9 +9174,6 @@ do
     tbl7.NotificationSettings.Events["Kicked Player"] = true
     tbl7.NotificationSettings.Events["Player Left"] = true
     tbl7.NotificationSettings.Events["Player Rejoined"] = true
-    tbl7.NotificationSettings.Events["Packet Lag"] = true
-    tbl7.NotificationSettings.Events["Line Lag"] = true
-    tbl7.NotificationSettings.Events["Friend Join"] = true
 
     local barBox = Tabs.Misc:AddRightGroupbox("Barrier")
     local barrierStatusLabel = barBox:AddLabel("Current barrier status: 🟢")
@@ -9117,17 +9384,6 @@ do
             end
         end,
     })
-end
-
-do
-    pcall(function()
-        local antiTab = Tabs.Anti
-        antiTab.Button.LayoutOrder = 999
-        local label = antiTab.Button:FindFirstChildWhichIsA("TextLabel", true)
-        if label then
-            label.Text = "Antis"
-        end
-    end)
 end
 
 do
@@ -9375,27 +9631,38 @@ do
             tbl9.AILTransparency = ailTransparency
         end,
     })
+
 end
 
 do
-    local ak = Tabs.Anti:AddLeftGroupbox("Anti-Kick")
-    ak:AddDropdown("AntiKickTool", {
-        Text = "Select Tool",
-        Values = AntiKickToolDisplay,
-        Default = "ToolPickaxe",
+    local akMount = Tabs.Anti:AddRightGroupbox("Anti-Kick Mount", "anchor")
+
+    akMount:AddDropdown("AntiKickMount", {
+        Text = "Select Anti-Kick Mount",
+        Values = AntiKickMountDisplay,
+        Default = "Pickaxe on Back",
         Searchable = true,
-        Tooltip = "Kunai / Katana / Pickaxe / Cleaver etc.",
+        Multi = false,
+        Tooltip = "Pickaxe = back, Cleaver = side (unchanged), Shuriken = inside player",
         Callback = function(v)
             if type(v) == "string" then
-                KickCfg.antiKickToolName = v
-                if shurikenAntiKickActive then
-                    stopAntiKick()
-                    task.wait(0.1)
-                    startAntiKick(v)
+                local preset = AntiKickMountPresets[v]
+                if preset then
+                    KickCfg.antiKickToolName = preset.Tool
+                    KickCfg.antiKickPosName = preset.Pos
+                    if shurikenAntiKickActive then
+                        stopAntiKick()
+                        task.wait(0.1)
+                        startAntiKick(preset.Tool)
+                    end
                 end
             end
         end,
     })
+end
+
+do
+    local ak = Tabs.Anti:AddLeftGroupbox("Anti-Kick")
     ak:AddToggle("AntiKickToolToggle", {
         Text = "Anti Kick (Select Tool)",
         Default = false,
@@ -9457,7 +9724,7 @@ do
     prot:AddToggle("AntiGrabToggle", {
         Text = "Anti Grab",
         Default = false,
-        Tooltip = "Resonance Anti Grab: struggle spam, anti ragdoll, movement",
+        Tooltip = "FTAP Anti Grab: struggle spam, anti ragdoll, movement",
         Callback = function(v)
             tbl8.AntiGrab = v
             if not v then
@@ -9510,13 +9777,94 @@ do
         Default = "None",
         SyncToggleState = true,
     })
-    prot:AddDropdown("GucciTypeDropdown", {
-        Text = "Blobman Type",
+end
+
+do
+    local GucciBox = Tabs.Blobman:AddRightGroupbox("Gucci", "car")
+
+    GucciBox:AddDropdown("GucciTypeDropdown", {
+        Text = "GUCCI Type",
         Values = { "Blobman", "Tractor [Invisible]", "Train [Invisible]" },
         Default = 1,
         Multi = false,
+        Tooltip = "What vehicle will you sit on during Gucci Anti Grab",
         Callback = function(v)
-            tbl9.GucciMethod = v
+            if type(v) == "string" then
+                tbl9.GucciMethod = v
+            end
+        end,
+    })
+
+    GucciBox:AddToggle("AutoSitBlobman", {
+        Text = "Auto Sit Blobman",
+        Default = false,
+        Tooltip = "Automatically spawns a Blobman and sits you on it",
+        Callback = function(v)
+            tbl8.AutoSitBlobman = v
+            if not v then return end
+            task.spawn(function()
+                while tbl8.AutoSitBlobman and task.wait(0.1) do
+                    if flag11 then break end
+                    pcall(function()
+                        local char, root, hum = tbl12.Char()
+                        if not (char and root and hum and hum.Health > 0) then return end
+                        if hum.SeatPart or LocalPlayer.IsHeld.Value or tbl8.GucciAntiGrab or tbl7.States["Anti Grab"] then return end
+                        local blobman = toysFolder and (toysFolder:FindFirstChild("CreatureBlobman") or toysFolder:FindFirstChild("guchi"))
+                        local seat = blobman and blobman:FindFirstChild("VehicleSeat")
+                        if blobman and seat and seat.Occupant and seat.Occupant ~= hum then
+                            tbl12.DestroyToy(blobman)
+                            blobman = nil
+                        end
+                        if not (blobman and seat) then
+                            blobman = tbl12.SpawnToy("CreatureBlobman")
+                            seat = blobman and blobman:WaitForChild("VehicleSeat", 1)
+                        end
+                        if blobman and seat and (seat.Occupant == nil or seat.Occupant == hum) then
+                            seat:Sit(hum)
+                        end
+                    end)
+                end
+            end)
+        end,
+    })
+end
+
+do
+    local Notifications = Tabs.Settings:AddRightGroupbox("Notifications", "bell-ring")
+    Notifications:AddToggle("NotificationMaster", {
+        Text = "Master Switch",
+        Default = true,
+        Tooltip = "Enables or disables every FTAP notification",
+        Callback = function(enabled)
+            tbl7.NotificationSettings.Enabled = enabled
+        end,
+    })
+    Notifications:AddDropdown("NotificationReceivers", {
+        Text = "Event Notifications",
+        Values = { "Kicked Player", "Player Left", "Player Rejoined" },
+        Default = { "Kicked Player", "Player Left", "Player Rejoined" },
+        Multi = true,
+        AllowNull = true,
+        Callback = function(values)
+            for eventName in pairs(tbl7.NotificationSettings.Events) do
+                tbl7.NotificationSettings.Events[eventName] = values[eventName] == true
+            end
+        end,
+    })
+    Notifications:AddSlider("NotifVolumeSlider", {
+        Text = "Volume",
+        Default = tbl9.NotifVolume or 1,
+        Min = 0,
+        Max = 10,
+        Rounding = 1,
+        Callback = function(volume)
+            tbl9.NotifVolume = volume
+        end,
+    })
+    Notifications:AddButton({
+        Text = "Test Notification",
+        Func = function()
+            fn18("This is how your FTAP notifications currently look.", "Notification Test", nil, nil, true)
         end,
     })
 end
@@ -9525,9 +9873,9 @@ ThemeManager:SetLibrary(Library)
 SaveManager:SetLibrary(Library)
 ThemeManager:SetFolder("FTAP")
 SaveManager:SetFolder("FTAP")
-ThemeManager:ApplyToTab(Tabs.Misc)
-SaveManager:BuildConfigSection(Tabs.Misc)
-Window:SetCornerRadius(20)
+ThemeManager:ApplyToTab(Tabs.Settings)
+SaveManager:BuildConfigSection(Tabs.Settings)
+Window:SetCornerRadius(6)
 
 do
     tbl12.SetRuntimeConnection("ESPPlayerAdded", Players.PlayerAdded, true, function(arg)
@@ -9626,6 +9974,7 @@ Library:OnUnload(function()
     tbl8.AutoClicker = false
     tbl8.AntiGrab = false
     tbl8.GucciAntiGrab = false
+    tbl8.AutoSitBlobman = false
     if tbl12.FOXRestore then pcall(tbl12.FOXRestore) end
     if tbl12.FOXHighlight then pcall(function() tbl12.FOXHighlight:Destroy() end) end
     tbl7.States["Anti Grab"] = false
@@ -9696,18 +10045,4 @@ end)
 
 
 tbl7.NotificationSettings.Enabled = true
-for k in pairs(tbl7.NotificationSettings.Events) do
-    tbl7.NotificationSettings.Events[k] = true
-end
 print("FTAP loaded")
-
-local AntiKickToolDisplay = {
-    "ToolPickaxe",
-    "ToolCleaver",
-    "ToolCleaver2",
-    "ToolPencil",
-    "NinjaKunai",
-    "NinjaShuriken",
-    "NinjaKatana",
-    "ToolDiggingForkRusty",
-}
