@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
+local PhysicsService = game:GetService("PhysicsService")
 local HttpService = game:GetService("HttpService")
 local InsertService = game:GetService("InsertService")
 local Debris = game:GetService("Debris")
@@ -68,6 +69,7 @@ end
 
 local tbl7 = {
     SelectedPlayers = {},
+    SelectedTeleportPlayers = {},
     TargetMethods = { Kick = true },
     KickServerCooldowns = setmetatable({}, { __mode = "k" }),
     KickServerState = { Running = false },
@@ -180,6 +182,15 @@ local tbl7 = {
     BrokenPlots = {},
     ImmunePlayers = {},
     ImmuneShurikens = {},
+    AntiKickSettings = {
+        Highlight = false,
+        HighlightFill = Color3.new(1, 0, 0),
+        HighlightOutl = Color3.new(1, 1, 1),
+        HighlightFT = 0.5,
+        HighlightOT = 0,
+        Transparency = 0.9,
+    },
+    WaterPartStates = {},
 }
 local tbl8 = {
     LoopApplyMethodT = false,
@@ -982,7 +993,7 @@ function tbl7.MethodQueue.Enqueue(name, func, plr, owner)
                 if valid and nextItem.Player.Parent then
                     local ok, result = pcall(nextItem.Callback, nextItem.Player)
                     if not ok then
-                        warn(("[FTAP] %s failed: %s"):format(name, tostring(result)))
+                        warn(( "[FTAP] %s failed: %s" ):format(name, tostring(result)))
                     end
                     task.wait()
                 end
@@ -1016,7 +1027,7 @@ function tbl12.RunPlayerMethod(name, func, plr, queue, owner)
     end
     local ok, result = pcall(func, plr)
     if not ok then
-        warn(("[FTAP] %s failed: %s"):format(name, tostring(result)))
+        warn(( "[FTAP] %s failed: %s" ):format(name, tostring(result)))
     end
 end
 function tbl12.ToggleMotor6D(char, enabled, alsoSockets)
@@ -3388,6 +3399,7 @@ function stopAntiKick()
     KickCfg.ToolAntiKick = false
     ClearAntiKickTools()
 end
+
 task.spawn(function()
     while task.wait() do
         if flag11 then break end
@@ -3451,6 +3463,7 @@ local ToolESP = {
     highlights = {},
     connections = {},
     enabled = false,
+    savedTransparency = setmetatable({}, { __mode = "k" }),
     targets = {
         ToolPickaxe = true,
         NinjaKatana = true,
@@ -3490,13 +3503,15 @@ local function AddToolHighlight(model)
     if not model or not model.Parent then return end
     if not ToolESP.targets[model.Name] then return end
     local high = Instance.new("Highlight")
+    local settings = tbl7.AntiKickSettings
     high.Name = "ToolESP_Highlight"
     high.Adornee = model
     high.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    high.FillTransparency = 0.65
-    high.OutlineTransparency = 0
-    high.FillColor = GetRainbowColor()
-    high.OutlineColor = GetRainbowColor(1)
+    high.Enabled = settings.Highlight
+    high.FillTransparency = settings.HighlightFT
+    high.OutlineTransparency = settings.HighlightOT
+    high.FillColor = settings.HighlightFill
+    high.OutlineColor = settings.HighlightOutl
     high.Parent = model
     model.AncestryChanged:Connect(function(_, parent)
         if not parent then RemoveToolHighlight(model) end
@@ -3529,6 +3544,12 @@ function tbl12.SetAntiKickESP(on)
         for model, h in pairs(ToolESP.highlights) do
             pcall(function() if h then h:Destroy() end end)
         end
+        for part, transparency in pairs(ToolESP.savedTransparency) do
+            if part.Parent then
+                pcall(function() part.Transparency = transparency end)
+            end
+        end
+        table.clear(ToolESP.savedTransparency)
         table.clear(ToolESP.highlights)
         if toolEspRainbowConn then
             toolEspRainbowConn:Disconnect()
@@ -3557,12 +3578,24 @@ function tbl12.SetAntiKickESP(on)
     if not toolEspRainbowConn then
         toolEspRainbowConn = RunService.Heartbeat:Connect(function()
             if not ToolESP.enabled then return end
-            local i = 0
             for model, high in pairs(ToolESP.highlights) do
-                if high and high.Parent then
-                    i = i + 1
-                    high.FillColor = GetRainbowColor(i * 0.3)
-                    high.OutlineColor = GetRainbowColor(i * 0.3 + 1)
+                if high and high.Parent and model.Parent then
+                    local settings = tbl7.AntiKickSettings
+                    high.Enabled = settings.Highlight
+                    high.FillColor = settings.HighlightFill
+                    high.OutlineColor = settings.HighlightOutl
+                    high.FillTransparency = settings.HighlightFT
+                    high.OutlineTransparency = settings.HighlightOT
+                    for _, part in ipairs(model:GetChildren()) do
+                        if part:IsA("BasePart") then
+                            if not ToolESP.savedTransparency[part] then
+                                ToolESP.savedTransparency[part] = part.Transparency
+                            end
+                            if part:IsA("MeshPart") or part.Name == "Part" then
+                                part.Transparency = settings.Transparency
+                            end
+                        end
+                    end
                 end
             end
         end)
@@ -3583,7 +3616,6 @@ function tbl12.SetAntiLag(on)
         end
     end)
 end
-
 local AntiInputItemMap = {
     ["Pizza (Cheese)"] = "FoodPizzaCheese",
     ["Pizza (Pepperoni)"] = "FoodPizzaPepperoni",
@@ -5783,6 +5815,52 @@ Tabs.GrabControl = Tabs.AutoClicker
 Tabs.Whitelist = Tabs.Lists
 
 do
+    local Players2 = Tabs.Player:AddRightGroupbox("Players", "users")
+    tbl12.CreatePlayerDropdown(Players2, "TeleportTargets", tbl7.SelectedTeleportPlayers, false, false)
+
+    Players2:AddToggle("LoopSpectatePlayer", {
+        Text = "Spectate Player",
+        Default = false,
+        Callback = function()
+            task.spawn(function()
+                while Toggles.LoopSpectatePlayer.Value and task.wait() do
+                    local v22, v23, v24 = tbl12.Char()
+                    local v25, v26, v27 = tbl12.Char(Options.TeleportTargetsDropdown.Value)
+
+                    if v23 and v26 and v27 then
+                        currentCamera.CameraSubject = v27
+                    else
+                        currentCamera.CameraSubject = v24
+                    end
+                end
+
+                local v22, v23, v24 = tbl12.Char()
+
+                if v24 then
+                    currentCamera.CameraSubject = v24
+                end
+            end)
+        end,
+    }):AddKeyPicker("SpectateKey", { Text = "Spectate Player", Mode = "Toggle", NoUI = true, SyncToggleState = true })
+
+    Players2:AddToggle("LoopTPToPlayer", {
+        Text = "Loop TP to Player",
+        Default = false,
+        Callback = function()
+            while Toggles.LoopTPToPlayer.Value and task.wait() do
+                local v22
+                v22, v22 = tbl12.Char()
+                local v23, v24 = tbl12.Char(Options.TeleportTargetsDropdown.Value)
+
+                if v22 and v24 then
+                    v22.CFrame = v24.CFrame * CFrame.new(0, 0, 2)
+                end
+            end
+        end,
+    })
+end
+
+do
     local Whitelist = Tabs.Whitelist:AddLeftGroupbox("Whitelist", "shield-check")
     local v20 = tbl12.CreatePlayerDropdown(Whitelist, "Whitelist", tbl7.Whitelisted)
 
@@ -6655,7 +6733,9 @@ do
 
             if rightLeg and v22 and v23 and v23.Health ~= 0 and tbl12.IsNetworkOwner(v22) then
                 if gucciAntiGrab then
-                    Toggles.GucciAntiGrabToggle:SetValue(false)
+                    if Toggles.GucciAntiGrab then
+                        Toggles.GucciAntiGrab:SetValue(false)
+                    end
                     task.wait(0.25)
                 end
 
@@ -6681,8 +6761,8 @@ do
                     break
                 end
 
-                if gucciAntiGrab then
-                    Toggles.GucciAntiGrabToggle:SetValue(true)
+                if gucciAntiGrab and Toggles.GucciAntiGrab then
+                    Toggles.GucciAntiGrab:SetValue(true)
                 end
             elseif v23 and v23.Health == 0 then
                 LocalPlayer.CharacterAdded:Wait()
@@ -8733,10 +8813,63 @@ end
 do
     tbl8.AntiGrab = false
     tbl8.GucciAntiGrab = false
-    tbl9.AGType = "Normal"
-    tbl9.GucciMethod = "Blobman"
+    tbl8.CounterAttack = false
+    tbl8.AutoAntiLag = true
+    tbl8.DestroyVoid = true
+    tbl8.AntiPaint = false
+    tbl8.AntiPoison = false
+    tbl8.AntiInvis = false
+    tbl8.LoopTP = false
+    tbl8.OtherInvCollisions = false
+    tbl9.AGType = tbl9.AGType or "Normal"
+    tbl9.GucciMethod = tbl9.GucciMethod or "Blobman"
+    tbl9.CounterMethod = "Kill"
+    tbl9.TargetedLimbCA = "All"
+    tbl9.AntiLagSens = 3
     tbl7.States["Anti Grab"] = false
     tbl7.States.Escaping = tbl7.States.Escaping or false
+
+    local gucciTypeMap = {
+        Blobman = "CreatureBlobman",
+        ["Tractor [Invisible]"] = "TractorGreen",
+        ["Train [Invisible]"] = "Train",
+        ["Sleigh [Invisible]"] = "SantaSleigh",
+    }
+    tbl9.GucciType = tbl9.GucciType or gucciTypeMap[tbl9.GucciMethod] or "CreatureBlobman"
+    if tbl8.DestroyVoid then
+        Workspace.FallenPartsDestroyHeight = (0/0)
+    end
+
+    tbl12.SetAntiGrab = function(value)
+        tbl8.AntiGrab = value and not flag11
+        if not tbl8.AntiGrab then
+            tbl7.States["Anti Grab"] = false
+        end
+        if Toggles.AntiGrab and Toggles.AntiGrab.Value ~= tbl8.AntiGrab then
+            Toggles.AntiGrab:SetValue(tbl8.AntiGrab)
+        end
+    end
+
+    tbl12.SetGucciAntiGrab = function(value)
+        tbl8.GucciAntiGrab = value and not flag11
+        if Toggles.GucciAntiGrab and Toggles.GucciAntiGrab.Value ~= tbl8.GucciAntiGrab then
+            Toggles.GucciAntiGrab:SetValue(tbl8.GucciAntiGrab)
+        end
+    end
+
+    task.spawn(function()
+        while task.wait(0.5) do
+            if flag11 then
+                break
+            end
+            if tbl8.AutoAntiLag and Toggles.AntiLag and not Toggles.AntiLag.Value then
+                local fps = math.floor(1 / RunService.RenderStepped:Wait())
+                if fps < (tbl9.AntiLagSens or 3) then
+                    Toggles.AntiLag:SetValue(true)
+                end
+            end
+        end
+    end)
 
     local function isHeldValue()
         local flag = LocalPlayer:FindFirstChild("IsHeld")
@@ -8907,7 +9040,7 @@ do
     local function GucciDestroy()
         if toysFolder then
             for _, v27 in ipairs(toysFolder:GetChildren()) do
-                if v27.Name == "guchi" or v27.Name == "CreatureBlobman" or v27.Name == "TractorGreen" then
+                if v27.Name == "guchi" or v27.Name == "CreatureBlobman" or v27.Name == "TractorGreen" or v27.Name == "SantaSleigh" then
                     v27.Name = "guchi_deleted"
                     tbl12.DestroyToy(v27)
                 end
@@ -8969,7 +9102,7 @@ do
         end
         local v27, v28, v29 = GetHRH(char)
 
-        if tbl9.GucciMethod == "Blobman" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
+        if tbl9.GucciType == "CreatureBlobman" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
             local CreatureBlobman = GucciNewToy("CreatureBlobman", CFrame.new(0, 1000000, 20))
 
             if CreatureBlobman then
@@ -9028,7 +9161,7 @@ do
                     end
                 end
             end
-        elseif tbl9.GucciMethod == "Tractor [Invisible]" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
+        elseif tbl9.GucciType == "TractorGreen" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
             local TractorGreen = GucciNewToy("TractorGreen", CFrame.new(0, 1000000, 20))
 
             if TractorGreen then
@@ -9036,6 +9169,7 @@ do
 
                 local vehicleSeat = TractorGreen:WaitForChild("VehicleSeat", 1)
                 local axel1 = TractorGreen:WaitForChild("Axel1", 1)
+                local tractorRoot = TractorGreen:FindFirstChild("HumanoidRootPart") or TractorGreen:FindFirstChild("Part")
 
                 if vehicleSeat and axel1 then
                     vehicleSeat.Anchored = true
@@ -9064,9 +9198,9 @@ do
                     local now2 = tick()
 
                     while true do
-                        local v30 = GucciOwnerboat(GucciRoot)
+                        local v30 = GucciOwnerboat(tractorRoot)
                         task.wait()
-                        if not GucciHead or not GucciHead.Parent or v30 or not v29 or v29.Health < 0 or tick() - now2 > 1 then
+                        if not tractorRoot or not tractorRoot.Parent or v30 or not v29 or v29.Health < 0 or tick() - now2 > 1 then
                             break
                         end
                     end
@@ -9084,8 +9218,64 @@ do
                     end
                 end
             end
-        elseif tbl9.GucciMethod == "Train [Invisible]" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
-            local objectModel = Workspace.Map.AlwaysHereTweenedObjects.Train.Object:FindFirstChild("ObjectModel")
+        elseif tbl9.GucciType == "SantaSleigh" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
+            local sleigh = GucciNewToy("SantaSleigh", CFrame.new(0, 1000000, 20))
+
+            if sleigh then
+                sleigh.Name = "guchi"
+                local vehicleSeat = sleigh:WaitForChild("VehicleSeat", 2)
+                local rootPart = sleigh:FindFirstChild("HumanoidRootPart") or sleigh:FindFirstChild("Part")
+
+                if vehicleSeat then
+                    vehicleSeat.Anchored = true
+                    local flag7 = true
+
+                    task.spawn(function()
+                        while task.wait() and flag7 and vehicleSeat.Parent and v28 and v29 and v29.Health > 0 do
+                            v28.Anchored = true
+                            pcall(function()
+                                RagdollRemote:FireServer(v28, 0)
+                            end)
+                        end
+                    end)
+
+                    while v29 and v29.Health > 0 and vehicleSeat.Parent and not vehicleSeat.Occupant do
+                        vehicleSeat:Sit(v29)
+                        task.wait()
+                    end
+
+                    if v29 and v29.Health > 0 and vehicleSeat.Parent and vehicleSeat.Occupant == v29 then
+                        v29.Sit = false
+                    end
+
+                    local now2 = tick()
+
+                    while true do
+                        GucciOwnerboat(rootPart)
+                        task.wait()
+                        if not rootPart or not rootPart.Parent or not v29 or v29.Health < 0 or tick() - now2 > 1 then
+                            break
+                        end
+                    end
+
+                    flag7 = false
+
+                    if v28 and v29 and v29.Health > 0 then
+                        v28.Velocity = Vector3.zero
+                        v28.Anchored = false
+                    end
+
+                    if vehicleSeat.Parent then
+                        return vehicleSeat
+                    end
+                end
+            end
+        elseif tbl9.GucciType == "Train" and v28 and v29 and v29.Health > 0 and v29:FindFirstChild("Ragdolled") and not v29.Ragdolled.Value then
+            local map = Workspace:FindFirstChild("Map")
+            local alwaysHere = map and map:FindFirstChild("AlwaysHereTweenedObjects")
+            local train = alwaysHere and alwaysHere:FindFirstChild("Train")
+            local trainObject = train and train:FindFirstChild("Object")
+            local objectModel = trainObject and trainObject:FindFirstChild("ObjectModel")
 
             if objectModel then
                 local tbl19 = {}
@@ -9132,8 +9322,8 @@ do
                     end
                 end
             elseif tbl8.GucciAntiGrab then
-                if Toggles.GucciAntiGrabToggle then
-                    Toggles.GucciAntiGrabToggle:SetValue(false)
+                if Toggles.GucciAntiGrab then
+                    Toggles.GucciAntiGrab:SetValue(false)
                 end
             end
         end
@@ -9169,6 +9359,96 @@ do
         end
     end)
 end
+
+do
+    function tbl12.SetAnchored(plr, anchored)
+        local _, root, hum = tbl12.Char(plr)
+        if not (root and hum and hum.Health > 0) then
+            return false
+        end
+        if anchored and flag11 then
+            return false
+        end
+        if not tbl12.IsPartOwner(root) and not tbl12.SNO(root) then
+            return false
+        end
+        pcall(function()
+            SetNetworkOwner:FireServer(root, root.CFrame)
+        end)
+        root.Anchored = anchored
+        if anchored then
+            root.AssemblyLinearVelocity = Vector3.zero
+            root.AssemblyAngularVelocity = Vector3.zero
+        end
+        return true
+    end
+
+    local counterConnection = nil
+
+    local function counterAttach(character)
+        if counterConnection then
+            counterConnection:Disconnect()
+            counterConnection = nil
+        end
+        task.spawn(function()
+            local head
+            while not flag11 and LocalPlayer.Character == character do
+                head = character and character:FindFirstChild("Head")
+                if head then
+                    break
+                end
+                task.wait()
+            end
+            if flag11 or LocalPlayer.Character ~= character or not head then
+                return
+            end
+            counterConnection = head.ChildAdded:Connect(function(child)
+                if flag11 or not child:IsA("StringValue") or child.Name ~= "PartOwner" then
+                    return
+                end
+                local plr = Players:FindFirstChild(child.Value)
+                if not plr then
+                    return
+                end
+                tbl9.WhoGrabbed = tbl12.FormatPlayer(plr)
+                if tbl12.UpdateLastGrabbedLabel then
+                    tbl12.UpdateLastGrabbedLabel()
+                end
+                if not tbl8.CounterAttack or tbl12.IsProtectedPlayer(plr, true) then
+                    return
+                end
+                local _, root, hum = tbl12.Char(plr)
+                if not (root and hum and hum.Health > 0) then
+                    return
+                end
+                local method = tbl9.CounterMethod or "Kill"
+                if method == "Kill" then
+                    tbl12.Kill(plr)
+                elseif method == "Void" then
+                    tbl12.Void(plr)
+                elseif method == "Grab" then
+                    tbl12.Grab(root)
+                elseif method == "Delete Limbs" then
+                    task.spawn(tbl12.BreakLimb, plr, tbl9.TargetedLimbCA or "All")
+                elseif method == "Fling" and tbl12.SNO(root) then
+                    local _, ownRoot = tbl12.Char()
+                    if ownRoot then
+                        root.AssemblyLinearVelocity = ownRoot.CFrame.LookVector * 100 + Vector3.new(0, 25, 0)
+                    end
+                elseif method == "Teleport to Spawn" and tbl12.SNO(root) then
+                    tbl12.Teleport(root, CFrame.new(0, 10, 0))
+                elseif method == "Anchor" then
+                    task.spawn(tbl12.SetAnchored, plr, true)
+                end
+            end)
+            Library:GiveSignal(counterConnection)
+        end)
+    end
+
+    counterAttach(LocalPlayer.Character)
+    Library:GiveSignal(LocalPlayer.CharacterAdded:Connect(counterAttach))
+end
+
 do
     tbl7.NotificationSettings.Enabled = true
     tbl7.NotificationSettings.Events["Kicked Player"] = true
@@ -9191,14 +9471,6 @@ do
                 return
             end
             tbl12.RunBarrierBreak()
-        end,
-    })
-
-    barBox:AddToggle("DeleteBarriers", {
-        Text = "Noclip Barrier",
-        Default = false,
-        Callback = function(arg)
-            tbl12.SetNoclipBarriers(arg)
         end,
     })
 
@@ -9394,9 +9666,7 @@ do
         Default = false,
         Tooltip = "The most default anti-grab",
         Callback = function(v)
-            if Toggles.AntiGrabToggle and Toggles.AntiGrabToggle.Value ~= v then
-                Toggles.AntiGrabToggle:SetValue(v)
-            end
+            tbl12.SetAntiGrab(v)
         end,
     })
 
@@ -9405,9 +9675,7 @@ do
         Default = false,
         Tooltip = "Can't be touched.",
         Callback = function(v)
-            if Toggles.GucciAntiGrabToggle and Toggles.GucciAntiGrabToggle.Value ~= v then
-                Toggles.GucciAntiGrabToggle:SetValue(v)
-            end
+            tbl12.SetGucciAntiGrab(v)
         end,
     })
 
@@ -9542,6 +9810,138 @@ do
         end,
     })
 
+    Antis:AddToggle("AntiPaint", {
+        Text = "Anti Paint",
+        Default = false,
+        Tooltip = "You won't get painted",
+        Callback = function(antiPaint)
+            tbl8.AntiPaint = antiPaint
+
+            task.spawn(function()
+                local connections = {}
+
+                local function fn21(descendant)
+                    if not descendant:IsA("BasePart") or descendant.Name ~= "PaintPlayerPart" then
+                        return
+                    end
+                    descendant.CanTouch = not antiPaint
+                    if antiPaint then
+                        connections[descendant] = descendant:GetPropertyChangedSignal("CanTouch"):Connect(function()
+                            if tbl8.AntiPaint then
+                                descendant.CanTouch = false
+                            end
+                        end)
+                    end
+                end
+
+                for _, descendant in ipairs(tbl12.QueryDescendants(Workspace, "BasePart#PaintPlayerPart")) do
+                    fn21(descendant)
+                end
+
+                if antiPaint then
+                    local connection = Workspace.DescendantAdded:Connect(fn21)
+                    repeat
+                        task.wait()
+                    until not tbl8.AntiPaint or flag11
+                    connection:Disconnect()
+                end
+
+                for _, connection in pairs(connections) do
+                    connection:Disconnect()
+                end
+            end)
+        end,
+    })
+
+    Antis:AddToggle("AntiPoison", {
+        Text = "Anti Poison",
+        Default = false,
+        Tooltip = "Poison parts won't kill you",
+        Callback = function(arg)
+            local map = Workspace:FindFirstChild("Map")
+            local hole = map and map:FindFirstChild("Hole")
+            local poisonBigHole = hole and hole:FindFirstChild("PoisonBigHole")
+            local poisonSmallHole = hole and hole:FindFirstChild("PoisonSmallHole")
+
+            for _, holePart in ipairs({ poisonBigHole, poisonSmallHole }) do
+                if holePart then
+                    local poisonHurtPart = holePart:FindFirstChild("PoisonHurtPart")
+                    local paintPlayerPart = holePart:FindFirstChild("PaintPlayerPart")
+                    if poisonHurtPart then
+                        poisonHurtPart.CanTouch = not arg
+                    end
+                    if paintPlayerPart then
+                        paintPlayerPart.CanTouch = not arg
+                    end
+                end
+            end
+        end,
+    })
+
+    Antis:AddToggle("AutoAntiLag", {
+        Text = "Auto Anti Lag",
+        Default = true,
+        Tooltip = "Enables anti-lag for you if too low fps",
+        Callback = function(autoAntiLag)
+            tbl8.AutoAntiLag = autoAntiLag
+        end,
+    })
+
+    Antis:AddToggle("AntiInvis", {
+        Text = "Anti Invis",
+        Default = false,
+        Tooltip = "Makes any invisible players visible",
+        Callback = function()
+            task.spawn(function()
+                while Toggles.AntiInvis and Toggles.AntiInvis.Value and not flag11 do
+                    for _, plr in ipairs(tbl7.PlayerList) do
+                        if plr ~= LocalPlayer then
+                            local _, root, hum = tbl12.Char(plr)
+                            if root then
+                                root.Massless = false
+                            end
+                            if hum and hum.Sit and hum.SeatPart then
+                                local seatPart = hum.SeatPart
+                                local seatWeld = seatPart:FindFirstChild("SeatWeld")
+                                if seatPart.Parent and seatWeld and not seatWeld.Enabled then
+                                    seatWeld.Enabled = true
+                                end
+                            end
+                        end
+                    end
+                    task.wait(0.1)
+                end
+            end)
+        end,
+    })
+
+    Antis:AddToggle("LoopTP", {
+        Text = "Loop TP",
+        Default = false,
+        Tooltip = "Teleports you infinitely so you're unable to be grabbed",
+        Callback = function(loopTP)
+            tbl8.LoopTP = loopTP
+
+            task.spawn(function()
+                local _, root = tbl12.Char()
+                local saved = root and root.CFrame or CFrame.new(0, -5, 0)
+
+                while tbl8.LoopTP and task.wait(0.04) and not flag11 do
+                    local char = tbl12.Char()
+                    if char then
+                        local cframe = CFrame.new(math.random(-1000, 1000), -7.35, math.random(-1000, 1000))
+                        tbl12.PivotTo(char, cframe)
+                    end
+                end
+
+                local char = tbl12.Char()
+                if char then
+                    tbl12.PivotTo(char, saved)
+                end
+            end)
+        end,
+    })
+
     Antis:AddToggle("AutoReset", {
         Text = "Auto Reset",
         Default = true,
@@ -9553,7 +9953,180 @@ do
 end
 
 do
+    local miscellaneous = Tabs.Anti:AddRightGroupbox("Miscellaneous", "bolt")
+
+    miscellaneous:AddToggle("DisblVoid", {
+        Text = "Disable Void",
+        Default = true,
+        Tooltip = "Makes you not get killed in void",
+        DisabledTooltip = "This function is currently being managed by another function.",
+        Callback = function(destroyVoid)
+            tbl8.DestroyVoid = destroyVoid
+            if destroyVoid then
+                Workspace.FallenPartsDestroyHeight = (0/0)
+            else
+                Workspace.FallenPartsDestroyHeight = -100
+            end
+        end,
+    })
+
+    miscellaneous:AddToggle("WaterWalk", {
+        Text = "Water Walk",
+        Default = false,
+        Tooltip = "Walk on water",
+        Callback = function(arg)
+            local map = Workspace:FindFirstChild("Map")
+            local alwaysHere = map and map:FindFirstChild("AlwaysHereTweenedObjects")
+            local ocean = alwaysHere and alwaysHere:FindFirstChild("Ocean")
+            local oceanObject = ocean and ocean:FindFirstChild("Object")
+            local objectModel = oceanObject and oceanObject:FindFirstChild("ObjectModel")
+            if not objectModel then
+                return
+            end
+
+            for _, child in ipairs(objectModel:GetChildren()) do
+                local state = tbl7.WaterPartStates[child]
+                if arg and not state then
+                    state = { child.CanCollide, child.Transparency }
+                    tbl7.WaterPartStates[child] = state
+                end
+
+                if arg then
+                    child.CanCollide = true
+                    if child.Transparency ~= 1 and state[2] ~= 1 then
+                        child.Transparency = 0.5
+                    end
+                elseif state then
+                    child.CanCollide = state[1]
+                    local transparency
+                    if Toggles.CustomWaterT and Toggles.CustomWaterT.Value then
+                        transparency = 1
+                    else
+                        transparency = state[2]
+                    end
+                    child.Transparency = transparency
+                    if not (Toggles.CustomWaterT and Toggles.CustomWaterT.Value) then
+                        tbl7.WaterPartStates[child] = nil
+                    end
+                end
+            end
+        end,
+    })
+
+    miscellaneous:AddToggle("DeleteBarriers", {
+        Text = "Noclip Barrier",
+        Default = false,
+        Callback = function(arg)
+            tbl12.SetNoclipBarriers(arg)
+        end,
+    })
+
+    miscellaneous:AddToggle("OtherInvCollisions", {
+        Text = "Anti-Fling [Objects Noclip]",
+        Default = false,
+        Callback = function(arg)
+            tbl8.OtherInvCollisions = arg
+            if not arg then
+                local char = tbl12.Char()
+                if char then
+                    for _, part in ipairs(tbl12.QueryDescendants(char, "BasePart")) do
+                        local group = "Players"
+                        local inOwnedPlot = LocalPlayer:FindFirstChild("InOwnedPlot")
+                        if inOwnedPlot and inOwnedPlot.Value then
+                            group = "PlotPlayers"
+                        end
+                        pcall(function()
+                            PhysicsService:SetPartCollisionGroup(part, group)
+                        end)
+                    end
+                end
+                return
+            end
+            task.spawn(function()
+                while tbl8.OtherInvCollisions and task.wait(0.1) and not flag11 do
+                    local char = tbl12.Char()
+                    if char then
+                        for _, part in ipairs(tbl12.QueryDescendants(char, "BasePart")) do
+                            pcall(function()
+                                PhysicsService:SetPartCollisionGroup(part, "PlotPlayers")
+                            end)
+                        end
+                    end
+                end
+            end)
+        end,
+    })
+
+    local lastGrabbedLabel = miscellaneous:AddLabel("LastGrabbedLabel", { Text = "Last person who grabbed you: nobody", DoesWrap = true })
+
+    tbl12.UpdateLastGrabbedLabel = function()
+        if not lastGrabbedLabel then
+            return
+        end
+        lastGrabbedLabel:SetVisible(tbl9.WhoGrabbed ~= nil)
+        if tbl9.WhoGrabbed then
+            lastGrabbedLabel:SetText("Last person who grabbed you: " .. tbl9.WhoGrabbed)
+        end
+    end
+
+    tbl12.UpdateLastGrabbedLabel()
+end
+
+do
+    local counter = Tabs.Anti:AddLeftGroupbox("Counter-attack", "airplay")
+
+    counter:AddDropdown("CADropdown", {
+        Values = { "Grab", "Kill", "Void", "Delete Limbs", "Fling", "Teleport to Spawn", "Anchor" },
+        Default = "Kill",
+        Multi = false,
+        Text = "Consequences",
+        Tooltip = "What will you do when someone touches you and you have Counter-attack on",
+        Callback = function(counterMethod)
+            tbl9.CounterMethod = counterMethod
+        end,
+    })
+
+    counter:AddToggle("CAToggle", {
+        Text = "Counter Attack",
+        Default = false,
+        Tooltip = "People who touch you will have the selected consequences",
+        Callback = function(counterAttack)
+            tbl8.CounterAttack = counterAttack
+        end,
+    })
+
+    local dependency = counter:AddDependencyBox()
+    dependency:SetupDependencies({ { Options.CADropdown, "Delete Limbs" } })
+    dependency:AddDivider("Delete Limb Settings")
+
+    dependency:AddDropdown("deleteLimbsCounterBoxDropdown", {
+        Values = { "Legs", "Arms", "All" },
+        Default = 3,
+        Multi = false,
+        Searchable = true,
+        Text = "Limbs to delete",
+        Tooltip = "What limbs will you delete",
+        Callback = function(targetedLimbCA)
+            tbl9.TargetedLimbCA = targetedLimbCA
+        end,
+    })
+end
+
+do
     local Config = Tabs.Anti:AddRightGroupbox("Config", "settings")
+
+    Config:AddSlider("AntiLagSens", {
+        Text = "Auto Anti-Lag Sensitivity",
+        Default = 3,
+        Min = 1,
+        Max = 20,
+        Suffix = " FPS",
+        Callback = function(antiLagSens)
+            tbl9.AntiLagSens = antiLagSens
+        end,
+    })
+
+    Config:AddDivider("Auto Reset")
 
     Config:AddToggle("AutoLeave", {
         Text = "Auto Leave",
@@ -9561,6 +10134,42 @@ do
         Tooltip = "Leaves after four detected kick flags instead of continuing to reset",
         Callback = function(autoLeave)
             tbl8.AutoLeave = autoLeave
+        end,
+    })
+
+    Config:AddDivider("Anti-Grabs")
+
+    Config:AddDropdown("AGTDropdown", {
+        Values = { "Normal", "No Ragdoll", "Anti-Kill", "Escapes Anything, but buggy" },
+        Default = 1,
+        Multi = false,
+        Text = "Anti-Grab Type",
+        Tooltip = "Type of default Anti-Grab",
+        Callback = function(agType)
+            tbl9.AGType = agType
+        end,
+    })
+
+    Config:AddDropdown("GTDropdown", {
+        Values = { "Blobman", "Tractor [Invisible]", "Train [Invisible]", "Sleigh [Invisible]" },
+        Default = 1,
+        Multi = false,
+        Text = "GUCCI Type",
+        Tooltip = "What vehicle will you sit on during Gucci Anti Grab",
+        Callback = function(arg)
+            if type(arg) ~= "string" then
+                return
+            end
+            tbl9.GucciMethod = arg
+            if arg == "Blobman" then
+                tbl9.GucciType = "CreatureBlobman"
+            elseif arg == "Tractor [Invisible]" then
+                tbl9.GucciType = "TractorGreen"
+            elseif arg == "Train [Invisible]" then
+                tbl9.GucciType = "Train"
+            elseif arg == "Sleigh [Invisible]" then
+                tbl9.GucciType = "SantaSleigh"
+            end
         end,
     })
 
@@ -9632,6 +10241,69 @@ do
         end,
     })
 
+    Config:AddDivider("Anti-Kick")
+    local antiKickSettings = tbl7.AntiKickSettings
+
+    local AntiKickHL = Config:AddToggle("AntiKickHL", {
+        Text = "Highlight",
+        Default = antiKickSettings.Highlight,
+        Tooltip = "Highlights the shuriken",
+        Callback = function(highlight)
+            antiKickSettings.Highlight = highlight
+        end,
+    })
+
+    AntiKickHL:AddColorPicker("AKFill", {
+        Default = antiKickSettings.HighlightFill,
+        Title = "Fill Color",
+        Callback = function(highlightFill)
+            antiKickSettings.HighlightFill = highlightFill
+        end,
+    })
+
+    AntiKickHL:AddColorPicker("AKOutline", {
+        Default = antiKickSettings.HighlightOutl,
+        Title = "Outline Color",
+        Callback = function(highlightOutl)
+            antiKickSettings.HighlightOutl = highlightOutl
+        end,
+    })
+
+    tbl12.AddRainbowToggle(Config, "RGBAKFill", "RGB Fill", "AKFill")
+    tbl12.AddRainbowToggle(Config, "RGBAKOutline", "RGB Outline", "AKOutline")
+
+    Config:AddSlider("FillTransAK", {
+        Text = "Fill Transparency",
+        Default = antiKickSettings.HighlightFT,
+        Min = 0,
+        Max = 1,
+        Rounding = 2,
+        Callback = function(highlightFT)
+            antiKickSettings.HighlightFT = highlightFT
+        end,
+    })
+
+    Config:AddSlider("OutlTransAK", {
+        Text = "Outline Transparency",
+        Default = antiKickSettings.HighlightOT,
+        Min = 0,
+        Max = 1,
+        Rounding = 2,
+        Callback = function(highlightOT)
+            antiKickSettings.HighlightOT = highlightOT
+        end,
+    })
+
+    Config:AddSlider("ShurTransAK", {
+        Text = "Shuriken Transparency",
+        Default = antiKickSettings.Transparency,
+        Min = 0,
+        Max = 1,
+        Rounding = 2,
+        Callback = function(transparency)
+            antiKickSettings.Transparency = transparency
+        end,
+    })
 end
 
 do
@@ -9720,63 +10392,6 @@ do
         end,
     })
 
-    local prot = Tabs.Anti:AddLeftGroupbox("Protection")
-    prot:AddToggle("AntiGrabToggle", {
-        Text = "Anti Grab",
-        Default = false,
-        Tooltip = "FTAP Anti Grab: struggle spam, anti ragdoll, movement",
-        Callback = function(v)
-            tbl8.AntiGrab = v
-            if not v then
-                tbl7.States["Anti Grab"] = false
-            end
-            if Toggles.AntiGrab and Toggles.AntiGrab.Value ~= v then
-                Toggles.AntiGrab:SetValue(v)
-            end
-        end,
-    })
-    prot:AddDropdown("AntiGrabType", {
-        Text = "Anti-Grab Type",
-        Values = { "Normal", "No Ragdoll", "Anti-Kill", "Escapes Anything, but buggy" },
-        Default = 1,
-        Multi = false,
-        Callback = function(v)
-            if type(v) == "string" then
-                tbl9.AGType = v
-            end
-        end,
-    })
-    prot:AddButton({
-        Text = "Escape Any Grab",
-        Icon = "wand-sparkles",
-        Tooltip = "Spawns a tractor and escapes any grab",
-        Func = function()
-            task.spawn(tbl12.ExtraEscape)
-        end,
-    }):AddKeyPicker("EscapeGrabKey", {
-        Text = "Escape Any Grab",
-        Default = nil,
-        Mode = "Press",
-        NoUI = false,
-        Callback = function()
-            task.spawn(tbl12.ExtraEscape)
-        end,
-    })
-    prot:AddDivider("Blobman Anti Grab")
-    prot:AddToggle("GucciAntiGrabToggle", {
-        Text = "Blobman Anti Grab",
-        Default = false,
-        Tooltip = "Nile Gucci: spawns a vehicle far away, seats you in it and spams anti-ragdoll",
-        Callback = function(v)
-            tbl8.GucciAntiGrab = v
-            if Toggles.GucciAntiGrab and Toggles.GucciAntiGrab.Value ~= v then
-                Toggles.GucciAntiGrab:SetValue(v)
-            end
-        end,
-    }):AddKeyPicker("ToggleGucciAntiGrab", {
-        Default = "None",
-        SyncToggleState = true,
-    })
 end
 
 do
@@ -9789,8 +10404,18 @@ do
         Multi = false,
         Tooltip = "What vehicle will you sit on during Gucci Anti Grab",
         Callback = function(v)
-            if type(v) == "string" then
-                tbl9.GucciMethod = v
+            if type(v) ~= "string" then
+                return
+            end
+            tbl9.GucciMethod = v
+            if v == "Blobman" then
+                tbl9.GucciType = "CreatureBlobman"
+            elseif v == "Tractor [Invisible]" then
+                tbl9.GucciType = "TractorGreen"
+            elseif v == "Train [Invisible]" then
+                tbl9.GucciType = "Train"
+            elseif v == "Sleigh [Invisible]" then
+                tbl9.GucciType = "SantaSleigh"
             end
         end,
     })
@@ -9974,6 +10599,9 @@ Library:OnUnload(function()
     tbl8.AutoClicker = false
     tbl8.AntiGrab = false
     tbl8.GucciAntiGrab = false
+    tbl8.CounterAttack = false
+    tbl8.LoopTP = false
+    tbl8.OtherInvCollisions = false
     tbl8.AutoSitBlobman = false
     if tbl12.FOXRestore then pcall(tbl12.FOXRestore) end
     if tbl12.FOXHighlight then pcall(function() tbl12.FOXHighlight:Destroy() end) end
