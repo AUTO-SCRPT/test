@@ -16537,7 +16537,7 @@ local function LanguageRestore()
 	end
 end
 
-function Library.SetLanguage(enabled)
+function Library:SetLanguage(enabled)
 	enabled = enabled == true
 	if Language.Enabled == enabled then
 		if enabled then
@@ -37190,6 +37190,20 @@ Escape Timer: %*]]
 		}
 
 	do
+		local Language = tabPages.Home:AddLeftGroupbox("Language", "languages")
+		Language:AddToggle("RussianLanguage", {
+			Text = "Russian language",
+			Default = false,
+			Tooltip = "Translate the entire interface to Russian",
+			Callback = function(enabled)
+				if uiLib.SetLanguage then
+					uiLib.SetLanguage(enabled)
+				end
+			end,
+		})
+	end
+
+	do
 		local Greetings = tabPages.Home:AddLeftGroupbox("Welcome Back", "chess-queen")
 		Greetings:AddDivider()
 
@@ -46284,20 +46298,6 @@ Escape Timer: %*]]
 			Callback = function(arg)
 				api.SetRuntimeToggle("ImmunityAntiExplosion", arg)
 				api.WakeRuntimeGate("ImmunityPosition")
-			end,
-		})
-	end
-
-	do
-		local Language = tabPages.Settings:AddLeftGroupbox("Language", "languages")
-		Language:AddToggle("RussianLanguage", {
-			Text = "Russian language",
-			Default = false,
-			Tooltip = "Translate the entire interface to Russian",
-			Callback = function(enabled)
-				if uiLib.SetLanguage then
-					uiLib.SetLanguage(enabled)
-				end
 			end,
 		})
 	end
