@@ -15999,7 +15999,6 @@ function ThemeManager:CreateThemeManager(Themesbox: any)
     FontFace:OnChanged(function(Value) ThemeManager.Library:SetFont(Enum.Font[Value]) end)
     BackgroundImage:OnChanged(function(Value) ThemeManager.Library:SetBackgroundImage(Value) end)
 
-    ThemeManager:LoadDefault()
     ThemeManager:UpdateContrastWarning()
     ThemeManager.AppliedToTab = true
     RefreshDefaultThemeLabel()
@@ -43052,11 +43051,11 @@ Rejoined: %rejoinedPlayer%, %listCount%]],
 	end
 
 	lib2:SetDefaultTheme({
-		BackgroundColor = Color3.fromRGB(18, 18, 22),
-		MainColor = Color3.fromRGB(30, 30, 38),
-		AccentColor = Color3.fromRGB(255, 196, 0),
-		OutlineColor = Color3.fromRGB(70, 70, 85),
-		FontColor = Color3.fromRGB(245, 245, 245),
+		BackgroundColor = Color3.fromRGB(15, 15, 15),
+		MainColor = Color3.fromRGB(25, 25, 25),
+		AccentColor = Color3.new(1, 1, 1),
+		OutlineColor = Color3.fromRGB(40, 40, 40),
+		FontColor = Color3.new(1, 1, 1),
 		FontFace = "Arcade",
 	})
 
