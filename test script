@@ -206,7 +206,7 @@ new("UIGradient", {Color = ColorSequence.new(
 local sub = new("TextLabel", {
     AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.04, 0.54),
     Size = UDim2.fromScale(0.9, 0.05), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamMedium, Text = "script для роблокс эксплоита",
+    Font = Enum.Font.GothamMedium, Text = "a script for Roblox exploits",
     TextColor3 = Color3.fromRGB(215, 215, 245), TextTransparency = 1,
     TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left,
 }, right)
@@ -298,10 +298,10 @@ fade(barBg, {BackgroundTransparency = 0}, 0.5)
 
 -- загрузка
 local steps = {
-    {0.25, "Инициализация..."},
-    {0.55, "Проверка окружения..."},
-    {0.85, "Загрузка модулей..."},
-    {1.00, "Готово!"},
+    {0.25, "Initializing..."},
+    {0.55, "Checking environment..."},
+    {0.85, "Loading modules..."},
+    {1.00, "Done!"},
 }
 for _, s in ipairs(steps) do
     status.Text = s[2]
@@ -15333,6 +15333,1250 @@ function Library:Unload()
     getgenv().Library = nil
 end
 
+
+local LanguageDict = {
+		[" returned an empty response"] = " вернул пустой ответ",
+		[" returned an invalid JSON response"] = " вернул недопустимый ответ JSON",
+		[" returned no server data"] = " не вернул данные сервера",
+		[" sat on your gucci!"] = " сел на твой Gucci!",
+		[" seconds"] = " сек.",
+		["%kickedPlayer% has been kicked."] = "%kickedPlayer% был кикнут.",
+		["%leftPlayer% left and was removed from %listCount% list(s)."] = "%leftPlayer% вышел и был удалён из списка: %listCount%.",
+		["%rejoinedPlayer% rejoined and was restored to %listCount% list(s)."] = "%rejoinedPlayer% вернулся и восстановлен в списке: %listCount%.",
+		["0 keeps the blobman's default hip height"] = "0 оставляет стандартную высоту бёдер блобмана",
+		["0/13 coconuts used"] = "Использовано кокосов: 0/13",
+		["180 Flick"] = "Разворот на 180 градусов",
+		["360 Spin"] = "Поворот на 360 градусов",
+		["67 Direction"] = "67 Направление",
+		["67 Spacing"] = "67 Расстояние",
+		["720 Spin"] = "Вращение на 720°",
+		["<b>Auto-Click</b>"] = "<b>Авто-клик</b>",
+		["<b>Blobman</b>"] = "<b>Блобман</b>",
+		["<b>Combat</b>"] = "<b>Бой</b>",
+		["<b>Fixed</b>"] = "<b>Исправлено</b>",
+		["<b>Fling Things and People</b>"] = "<b>Бросай вещи и людей</b>",
+		["<b>Home</b>"] = "<b>Главная</b>",
+		["<b>Invincibility</b>"] = "<b>Неуязвимость</b>",
+		["<b>Keybinds</b>"] = "<b>Клавиши</b>",
+		["<b>Lists</b>"] = "<b>Списки</b>",
+		["<b>Misc</b>"] = "<b>Разное</b>",
+		["<b>Player</b>"] = "<b>Игрок</b>",
+		["<b>Project Resonance %* | FTAP</b>"] = "<b>Проект Resonance %* | FTAP</b>",
+		["<b>Removed</b>"] = "<b>Удалено</b>",
+		["<b>Resonance v2.10</b>"] = "<b>Resonance v2.10</b>",
+		["<b>Resonance</b>"] = "<b>Резонанс</b>",
+		["<b>Settings</b>"] = "<b>Настройки</b>",
+		["<b>Target</b>"] = "<b>Цель</b>",
+		["<b>Toys</b>"] = "<b>Игрушки</b>",
+		["<b>Visual</b>"] = "<b>Визуал</b>",
+		[">:D"] = ">:D",
+		["A server-hop is already in progress."] = "Переход на другой сервер уже выполняется.",
+		["Actions"] = "Действия",
+		["Actions you can do with Toys"] = "Действия, которые можно выполнять с игрушками",
+		["Add Object"] = "Добавить объект",
+		["Add Object to Group"] = "Добавить объект в группу",
+		["Add To List"] = "Добавить в список",
+		["Adds your friends to the whitelist"] = "Добавляет ваших друзей в белый список",
+		["Affect"] = "Влияние",
+		["Affects"] = "Затронуть",
+		["Affects you"] = "Влияет на вас",
+		["Aim Assist"] = "Помощь прицела",
+		["Aim Key"] = "Клавиша прицела",
+		["Aim Radius"] = "Радиус прицела",
+		["Aims for you smoothly"] = "Плавно наводится за вас",
+		["All Toys Near"] = "Все игрушки поблизости",
+		["Allows you to escape in 3 seconds instead of 12"] = "Позволяет уйти за 3 секунды вместо 12",
+		["Anchor / Release Group"] = "Якорь / Отпустить группу",
+		["Anchor Object"] = "Закрепить объект",
+		["Anchor System"] = "Система якоря",
+		["Anchored Parts"] = "Прикреплённые части",
+		["Animate"] = "Анимация",
+		["Animation Speed"] = "Скорость анимации",
+		["Animation to Play"] = "Анимация для проигрывания",
+		["Animations"] = "Анимации",
+		["Anti Banana"] = "Защита от бананов",
+		["Anti Blob-kill, etc."] = "Защита от убийства блобманом и т. д.",
+		["Anti Blobman"] = "Защита от блобмана",
+		["Anti Burn"] = "Защита от ожога",
+		["Anti Explosion"] = "Защита от взрыва",
+		["Anti Grab"] = "Защита от захвата",
+		["Anti Invis"] = "Защита от невидимости",
+		["Anti Kick"] = "Защита от кика",
+		["Anti Lag"] = "Защита от лага",
+		["Anti Lag Enabled || Too low fps"] = "Защита от лагов включена || Слишком низкая частота кадров",
+		["Anti Lag Mode"] = "Режим защиты от лага",
+		["Anti Line-Lag & Sticky-Lag"] = "Защита от Line-Lag и Sticky-Lag",
+		["Anti Net-Owner"] = "Защита от Net-Owner",
+		["Anti Network Ownership"] = "Защита от сетевого владения",
+		["Anti Paint"] = "Защита от краски",
+		["Anti Poison"] = "Защита от яда",
+		["Anti Snowball"] = "Защита от снежка",
+		["Anti Sticky"] = "Защита от липкого",
+		["Anti Sticky-Exploit"] = "Защита от Sticky-Exploit",
+		["Anti Void"] = "Защита от Void",
+		["Anti-Fling [Objects Noclip]"] = "Защита от броска [Объекты Noclip]",
+		["Anti-Grab Type"] = "Тип защиты от захвата",
+		["Anti-Grabs"] = "Защита от захватов",
+		["Antis"] = "Защиты",
+		["Any Sticky Toy"] = "Любая липкая игрушка",
+		["Appearance"] = "Внешний вид",
+		["Apply"] = "Применить",
+		["Apply Method "] = "Метод применения ",
+		["Arm Detach"] = "Отсоединение руки",
+		["Arm Turbine"] = "Зарядить турбину",
+		["Ass Shuriken"] = "Шурикен для задницы",
+		["Attempting to serverhop.."] = "Попытка перехода на другой сервер...",
+		["Aura Color"] = "Цвет ауры",
+		["Aura Distance"] = "Дальность ауры",
+		["Auras"] = "Ауры",
+		["Auto"] = "Авто",
+		["Auto Anti Lag"] = "Авто-защита от лага",
+		["Auto Anti-Lag Sensitivity"] = "Чувствительность авто-защиты от лага",
+		["Auto Clicker"] = "Автокликер",
+		["Auto Explode Target"] = "Авто-взрыв цели",
+		["Auto Find Cheaters"] = "Авто-поиск читеров",
+		["Auto Leave"] = "Авто-выход",
+		["Auto Move"] = "Автоматическое перемещение",
+		["Auto Rejoin"] = "Автопереподключение",
+		["Auto Reset"] = "Авто-сброс",
+		["Auto Rotate"] = "Автоматическое вращение",
+		["Auto Server-Hop"] = "Авто-смена сервера",
+		["Auto Sit Blobman"] = "Авто-сидение на блобмане",
+		["Auto Slots"] = "Автоматические слоты",
+		["Auto Whitelist Friends"] = "Авто-добавление друзей в белый список",
+		["Auto-Claim Plot"] = "Авто-захват участка",
+		["Auto-House Teleport"] = "Авто-телепорт в дом",
+		["Auto-Slots"] = "Авто-слоты",
+		["Automatically claims the plot you select if possible"] = "Автоматически захватывает выбранный участок, если возможно",
+		["Automatically scans players for cheat indicators and notifies you when a new one appears"] = "Автоматически проверяет игроков на признаки читов и уведомляет при появлении новых",
+		["Automatically server-hops after the selected time"] = "Автоматически меняет сервер после выбранного времени",
+		["Avoided Kick"] = "Уклонение от кика",
+		["Banana Ragdoll"] = "Банановая тряпичная кукла",
+		["Bananas won't touch you"] = "Бананы не коснутся вас",
+		["Barrel Roll"] = "Бочка",
+		["Barrier"] = "Барьер",
+		["Barrier has been broken!"] = "Барьер сломан!",
+		["Barrier is already broken!"] = "Барьер уже сломан!",
+		["BasePart, Decal"] = "BasePart, наклейка",
+		["BasePart, Decal, Texture, SpecialMesh"] = "BasePart, наклейка, текстура, SpecialMesh",
+		["Basically invisibility (makes your character stay still for other players, but not for the server)"] = "По своей сути невидимость (персонаж остаётся неподвижным для других игроков, но не для сервера)",
+		["Below 0.05 can cause high ping"] = "Значение ниже 0,05 может привести к высокому пингу",
+		["Belt Kunai"] = "Кунай на поясе",
+		["Blackhole Color"] = "Цвет черной дыры",
+		["Blackhole ESP"] = "Blackhole ESP",
+		["Blackhole Image"] = "Изображение Blackhole",
+		["Blackhole Sound"] = "Звук Blackhole",
+		["Blob Kick Player"] = "Выброс игрока из Blob",
+		["Blobman Method"] = "Метод блобмана",
+		["Bloom Intensity"] = "Интенсивность Bloom",
+		["Blue House"] = "Голубой дом",
+		["Bob Height"] = "Высота качания",
+		["Bob Speed"] = "Скорость качания",
+		["Body Damping"] = "Демпфирование тела",
+		["Bold?"] = "Жирный?",
+		["Boost FPS"] = "Ускорение FPS",
+		["Bow Down"] = "Наклон вниз",
+		["Box Size"] = "Размер коробки",
+		["Break"] = "Сломать",
+		["Break Holdable"] = "Разрыв с возможностью удержания",
+		["Break Method"] = "Метод взлома",
+		["Break Part"] = "Разбить часть",
+		["Break Player? [Inf Ragdoll]"] = "Сломать игрока? [Inf Ragdoll]",
+		["Break Plot Area"] = "Сломать область участка",
+		["Break Server (Lobotomy)"] = "Сломать сервер (Lobotomy)",
+		["Break Spawn"] = "Сломать спавн",
+		["Break all Holdables"] = "Сломать все удерживаемые предметы",
+		["Breaks the plot's area, making the game think that the players inside the plot are outside"] = "Ломает область участка, из-за чего игра считает игроков внутри участка находящимися снаружи",
+		["Brightness"] = "Яркость",
+		["Bring Player"] = "Привести игрока",
+		["Bubble Pop"] = "Лопание пузырьков",
+		["Build: <b>v2.10</b>"] = "Сборка: <b>v2.10</b>",
+		["Camera"] = "Камера",
+		["Camera Noclip"] = "Noclip камеры",
+		["Camera Tricks"] = "Трюки камеры",
+		["Can't be touched."] = "Нельзя коснуться.",
+		["Can't break limbs while in Gucci!"] = "Нельзя ломать конечности, находясь в Gucci!",
+		["Can't do lobotomy because of your character being unavailable!"] = "Невозможно выполнить лоботомию, поскольку ваш персонаж недоступен!",
+		["Cancel Server Hop"] = "Отменить переход на другой сервер",
+		["Cape Layout"] = "Расположение плаща",
+		["Centers every target pose around the selected player instead of you"] = "Центрирует все позы целей вокруг выбранного игрока, а не вокруг вас",
+		["Chain 2"] = "Цепь 2",
+		["Chain 3"] = "Цепь 3",
+		["Chain 4"] = "Цепь 4",
+		["Chance that the triggerbot actually clicks when the target is under the crosshair"] = "Шанс того, что триггербот действительно кликнет, когда цель под прицелом",
+		["Changelog"] = "Список изменений",
+		["Changes the color of your line to the selected gradient in Config"] = "Меняет цвет вашей линии на выбранный градиент в Config",
+		["Changes the position of the second argument to use direct part position instead of your head's LookAt CFrame. This can either help or just reduce your grab distance"] = "Меняет позицию второго аргумента для использования прямой позиции части вместо LookAt CFrame головы. Это может помочь или просто уменьшить дальность захвата",
+		["Character"] = "Персонаж",
+		["Character Spin"] = "Вращение персонажа",
+		["Cheater detected: %s (%s)"] = "Обнаружен читер: %s (%s)",
+		["Cheaters"] = "Читеры",
+		["Cheaters Found"] = "Обнаружены мошенники",
+		["Cheaters not found!"] = "Мошенники не найдены!",
+		["Check Interval"] = "Интервал проверки",
+		["Checked %d servers across %d datacenters, but none matched %d-%d players in %s."] = "Проверено %d серверов в %d центрах обработки данных, но ни один из них не соответствует %d–%d игрокам в %s.",
+		["Checking environment..."] = "Проверка окружения...",
+		["Checks for kick frame and resets when needed"] = "Проверяет кадр кика и сбрасывает при необходимости",
+		["China Hat"] = "Китайская шляпа",
+		["Chinese House"] = "Китайский дом",
+		["Choose Preset"] = "Выбрать пресет",
+		["Choose which of the enabled methods to configure"] = "Выберите, какие включённые методы настроить",
+		["Chooses the closest datacenter inside the selected continent; Automatic chooses the closest continent first"] = "Выбирает ближайший датацентр внутри выбранного континента; Automatic сначала выбирает ближайший континент",
+		["Circle + Lag"] = "Круг + задержка",
+		["Circle Color"] = "Цвет круга",
+		["Click TP"] = "Нажать «Телепорт»",
+		["Clicks when you are aiming at a target"] = "Кликает, когда вы прицеливаетесь на цель",
+		["Closest Datacenter"] = "Ближайший датацентр",
+		["Clouds"] = "Облака",
+		["Clouds Color"] = "Цвет облаков",
+		["Clouds Cover"] = "Покрытие облаков",
+		["Clouds Density"] = "Плотность облаков",
+		["Coconut Forms"] = "Формы кокосов",
+		["Combat"] = "Бой",
+		["Config"] = "Конфиг",
+		["Configuration"] = "Конфигурация",
+		["Configure"] = "Настроить",
+		["Consequences"] = "Последствия",
+		["Control Object"] = "Объект управления",
+		["Cooldown"] = "Перезарядка",
+		["Copy Your Limb Rotations"] = "Копировать вращения ваших конечностей",
+		["Copyright (c) 2026 Project Resonance. All rights reserved."] = "Copyright (c) 2026 Project Resonance. Все права защищены.",
+		["Corner Radius"] = "Радиус угла",
+		["Couldn't delete custom preset."] = "Не удалось удалить пользовательскую предустановку.",
+		["Couldn't delete the preset file."] = "Не удалось удалить файл предустановки.",
+		["Couldn't determine the server-hop region; server-hop cancelled."] = "Не удалось определить регион переключения серверов; переключение серверов отменено.",
+		["Couldn't load the %*: %*."] = "Не удалось загрузить %*: %*.",
+		["Couldn't read the preset file."] = "Не удалось прочитать файл предустановки.",
+		["Couldn't save custom preset: "] = "Не удалось сохранить пользовательскую предустановку: ",
+		["Couldn't write the preset file."] = "Не удалось записать файл предустановки.",
+		["Counter Attack"] = "Контратака",
+		["Counter-attack"] = "Контратака",
+		["Crazy Line"] = "Сумасшедшая линия",
+		["Create Button"] = "Создать кнопку",
+		["Create Group"] = "Создать группу",
+		["Crosshair Color"] = "Цвет перекрестья",
+		["Crosshair Size"] = "Размер прицела",
+		["Current Preset: <b>%*</b>"] = "Текущая предустановка: <b>%*</b>",
+		["Current Preset: <b>Custom</b>"] = "Текущий пресет: <b>Пользовательский</b>",
+		["Current barrier status: 🔴"] = "Текущий статус барьера: 🔴",
+		["Current barrier status: 🟢"] = "Текущий статус барьера: 🟢",
+		["Cursor"] = "Курсор",
+		["Cursor Color"] = "Цвет курсора",
+		["Custom"] = "Пользовательский",
+		["Custom Auto-Clicker presets couldn't be loaded."] = "Не удалось загрузить пользовательские предустановки автокликера.",
+		["Custom Crosshair"] = "Пользовательский прицел",
+		["Custom Cursor"] = "Пользовательский курсор",
+		["Custom Cursor Size"] = "Размер пользовательского курсора",
+		["Custom Image ID/Link"] = "ID/ссылка пользовательского изображения",
+		["Custom Pos"] = "Пользовательская позиция",
+		["Custom Pose Center"] = "Центр пользовательской позы",
+		["Custom Prefix"] = "Пользовательский префикс",
+		["Custom Preset"] = "Пользовательский пресет",
+		["Custom Preset Name"] = "Название пользовательского пресета",
+		["Custom Skybox"] = "Пользовательский Skybox",
+		["Custom asset registration failed"] = "Не удалось зарегистрировать пользовательский ресурс",
+		["Custom assets are not supported"] = "Пользовательские ресурсы не поддерживаются",
+		["Custom presets require readfile/writefile support."] = "Для пользовательских предустановок требуется поддержка функций readfile/writefile.",
+		["D,:"] = "D,:",
+		["Data Ping"] = "Проверка связи с данными",
+		["Decollide Part"] = "Деколик частицы",
+		["Default shuriken anti-kick"] = "Стандартный anti-kick шурикена",
+		["Delay"] = "Задержка",
+		["Delay Mode"] = "Режим задержки",
+		["Delete"] = "Удалить",
+		["Delete Custom Preset"] = "Удалить пользовательский пресет",
+		["Delete Group"] = "Удалить группу",
+		["Delete Limb Settings"] = "Удалить настройки конечностей",
+		["Delete Limbs"] = "Удалить конечности",
+		["Delete Seatables"] = "Удалить элементы для посадки",
+		["Deleted custom preset!"] = "Пользовательская предустановка удалена!",
+		["Density (Count)"] = "Плотность (количество)",
+		["Deselected %* in %*!"] = "Отменено выделение %* в %*!",
+		["Destroy All Toys"] = "Уничтожить все игрушки",
+		["Destroy Object"] = "Уничтожить объект",
+		["Destroy Train"] = "Уничтожить поезд",
+		["Destroyed 0/"] = "Уничтожено 0/",
+		["Destroys sticky parts that get welded onto you (anti sticky lag)"] = "Уничтожает липкие части, приваривающиеся к вам (защита от sticky lag)",
+		["Detected death, breaking PCLD again..."] = "Обнаружена смерть, снова ломается PCLD...",
+		["Dino Walk"] = "Походка динозавра",
+		["Direct Grab CFrame"] = "Direct Grab CFrame",
+		["Disable"] = "Отключить",
+		["Disable House Barrier"] = "Отключить доменный барьер",
+		["Disable Ragdoll Blur"] = "Отключить размытие Ragdoll",
+		["Disable Void"] = "Отключить Void",
+		["Disabled"] = "Выключено",
+		["Disables the destruction of non-house toys inside houses and vice-versa"] = "Отключает уничтожение не-домашних игрушек внутри домов и наоборот",
+		["Display"] = "Отображение",
+		["Distance"] = "Дальность",
+		["Doggy-Pose Sex"] = "Секс в позе «на собачке»",
+		["Done!"] = "Готово!",
+		["Dot Color"] = "Цвет точки",
+		["Double Helix"] = "Двойная спираль",
+		["Download failed"] = "Ошибка загрузки",
+		["Duration"] = "Длительность",
+		["Edit Target Pose"] = "Изменить позу цели",
+		["Effects"] = "Эффекты",
+		["Empty URL"] = "Пустой URL-адрес",
+		["Enable Clouds"] = "Включить облака",
+		["Enabled"] = "Включено",
+		["Enabled toggles: 0"] = "Включённых переключателей: 0",
+		["Enabled toggles: <b>%*</b>"] = "Включённых переключателей: <b>%*</b>",
+		["Enables a circle of where the aim will be working"] = "Включает круг, в котором будет работать прицел",
+		["Enables anti-lag for you if too low fps"] = "Включает anti-lag при слишком низком FPS",
+		["Enables or disables every Resonance notification"] = "Включает или отключает все уведомления Resonance",
+		["Enter a Roblox %* ID or a direct %* link."] = "Введите идентификатор Roblox %* или прямую ссылку %*.",
+		["Enter a preset name first!"] = "Сначала введите название пресета!",
+		["Enter a preset name first."] = "Сначала введите название предустановки.",
+		["Escape Faster"] = "Выйти быстрее",
+		["Escape Timer: %*"] = "Таймер выхода: %*",
+		["Escape any Grab"] = "Выход из любого захвата",
+		["Escapes Anything, but buggy"] = "Освобождается от всего, но с ошибками",
+		["Event Messages"] = "Сообщения о событиях",
+		["Event Notifications"] = "Уведомления о событиях",
+		["Everyone"] = "Все",
+		["Exclude Own & Whitelisted"] = "Исключить своих и из белого списка",
+		["Exclude Targets"] = "Исключить цели",
+		["Executes the script for you after teleporting (server-hop or rejoin)"] = "Выполняет скрипт после телепорта (смена сервера или переподключение)",
+		["Experimental"] = "Экспериментальный",
+		["Experimental Kick Improvements [BETA]"] = "Экспериментальные улучшения кика [BETA]",
+		["Explode on Mouse"] = "Взрыв при нажатии кнопки мыши",
+		["Explosion Type"] = "Тип взрыва",
+		["Explosions"] = "Взрывы",
+		["Exposure"] = "Экспозиция",
+		["Extend speed"] = "Скорость удлинения",
+		["FOV"] = "FOV",
+		["FOV Circle"] = "Круг FOV",
+		["FOV Radius"] = "Радиус FOV",
+		["Face Center"] = "Центр лица",
+		["Failed to load the UI Library! GitHub might be down/blocked by your ISP. Try using a VPN!"] = "Не удалось загрузить библиотеку пользовательского интерфейса! Возможно, GitHub не работает/заблокирован вашим интернет-провайдером. Попробуйте использовать VPN!",
+		["Farther Reach"] = "Большая дальность",
+		["Faster Escape"] = "Более быстрый побег",
+		["Faster but worse"] = "Быстрее, но хуже",
+		["Figure"] = "Фигура",
+		["File write failed"] = "Ошибка записи файла",
+		["Fill Color"] = "Цвет заливки",
+		["Fill Transparency"] = "Прозрачность заливки",
+		["Find Cheaters"] = "Найти читеров",
+		["Fix Gucci Remover"] = "Исправить Remove Gucci",
+		["Fix Plot Area"] = "Исправить область участка",
+		["Fix part: delete the shuriken that was spawned from your inventory!"] = "Исправление: удалите сюрикен, который появился в вашем инвентаре!",
+		["Fixes Remove Gucci bugs if it's not working"] = "Исправляет ошибки Remove Gucci, если он не работает",
+		["Fixes the plot area that was broken by using the button above"] = "Исправляет область участка, сломанную кнопкой выше",
+		["Flight"] = "Полёт",
+		["Flight Speed"] = "Скорость полёта",
+		["Fling Method"] = "Метод броска",
+		["Fling Settings"] = "Настройки броска",
+		["Fling all toys in plot"] = "Бросить все игрушки на участке",
+		["Flings all toys in the selected plot if possible"] = "Бросает все игрушки на выбранном участке, если возможно",
+		["Float Sit"] = "Сидеть на плаву",
+		["Floating Head"] = "Парящая голова",
+		["Floor Crawl"] = "Ползание по полу",
+		["Floor Faint"] = "Обморок на полу",
+		["Flying Parts"] = "Летающие части",
+		["Flying Rock 1"] = "Летающий камень 1",
+		["Flying Rock 2"] = "Летающий камень 2",
+		["Flying Rock 3"] = "Летающий камень 3",
+		["Flying Rock 4"] = "Летающий камень 4",
+		["Follow"] = "Следовать",
+		["Font Face"] = "Шрифт",
+		["Forms"] = "Формы",
+		["Freeze Blobman"] = "Заморозить блобмана",
+		["Freezes the figures in place instead of following you around"] = "Замораживает фигуры на месте вместо того, чтобы следовать за вами",
+		["Full Punch"] = "Сильный удар",
+		["Full Swing"] = "Полный размах",
+		["Further Reach Line"] = "Линия дальней досягаемости",
+		["Further Reach is unavailable: required game objects are missing or invalid."] = "Функция «Расширенная зона действия» недоступна: необходимые игровые объекты отсутствуют или недействительны.",
+		["GUCCI Type"] = "Тип GUCCI",
+		["GUI Settings"] = "Настройки графического интерфейса",
+		["Game Raycast"] = "Лучевое прослеживание в игре",
+		["Game Tweaks"] = "Настройки игры",
+		["Gamepasses"] = "Игровые пропуска",
+		["Gamepasses: %*"] = "Игровые пропуски: %*",
+		["Give Anti-Explosion"] = "Выдать защиту от взрыва",
+		["Give Anti-Grab"] = "Выдать защиту от захвата",
+		["Give Anti-Kick"] = "Выдать защиту от кика",
+		["Glass Boxes"] = "Стеклянные коробки",
+		["Good %s, <b>%s</b>."] = "Хорошо %s, <b>%s</b>.",
+		["Grab & Drop Delay"] = "Задержка захвата и отпускания",
+		["Grab All Toys"] = "Захватить все игрушки",
+		["Grab All Toys only takes toys that are placed inside plots"] = "Захват всех игрушек берет только игрушки, размещённые на участках",
+		["Grab Type"] = "Тип захвата",
+		["Grab a movable toy first."] = "Сначала захватите подвижную игрушку.",
+		["Grab/Line/Auras stuff"] = "Захват/Линия/Ауры",
+		["Grabbed Object Information"] = "Информация о захваченном объекте",
+		["Grabbing"] = "Захват",
+		["Grabs"] = "Захваты",
+		["Gradient Line"] = "Градиентная линия",
+		["Graphics"] = "Графика",
+		["Green House"] = "Теплица",
+		["Group"] = "Группа",
+		["Has Gucci"] = "Есть Gucci",
+		["Hat Color"] = "Цвет шляпы",
+		["Head Katana"] = "Катана для головы",
+		["Hides player names with generic replacements"] = "Скрывает имена игроков с обобщёнными заменами",
+		["Highest FPS"] = "Выше FPS",
+		["Highest Players"] = "Больше игроков",
+		["Highlight"] = "Подсветка",
+		["Highlight Broken Parts"] = "Подсветить сломанные части",
+		["Highlight Color"] = "Цвет выделения",
+		["Highlight Group"] = "Подсветить группу",
+		["Highlight Your Character"] = "Подсветить вашего персонажа",
+		["Highlights the shuriken"] = "Подсвечивает шурикен",
+		["Hip Height"] = "Высота бёдер",
+		["Hitbox (Compatibility)"] = "Хитбокс (совместимость)",
+		["Hitbox Size"] = "Размер hitbox",
+		["Hitchance"] = "Шанс попадания",
+		["Hold Position"] = "Удерживать позицию",
+		["How fast the Magnetic aura pulls nearby players toward you"] = "Как быстро магнитная аура притягивает nearby игроков к вам",
+		["How much to fire at once?"] = "Сколько выстрелить сразу?",
+		["How softly the figures react to position changes"] = "Насколько мягко фигуры реагируют на изменения позиции",
+		["How softly the limbs react to rotation changes"] = "Насколько мягко конечности реагируют на изменения вращения",
+		["If exploiters have a packet detector, this prefix will show up for them if the detector shows the text"] = "Если у эксплойтеров есть детектор пакетов, этот префикс появится у них, если детектор покажет текст",
+		["Ignore Whitelisted"] = "Игнорировать белый список",
+		["Image Link/ID"] = "Ссылка/ID изображения",
+		["Immunity"] = "Иммунитет",
+		["Improves the kick, but can get very buggy! This also doesn't work on bad executors"] = "Улучшает кик, но может сильно глючить! Также не работает на плохих executor",
+		["Increases your reach"] = "Увеличивает вашу досягаемость",
+		["Independent Target Poses"] = "Независимые позы целей",
+		["Inf Jump"] = "Бесконечный прыжок",
+		["Initializing..."] = "Инициализация...",
+		["Insane Arms"] = "Сумасшедшие руки",
+		["Interface: <b>Resonance UI</b>"] = "Интерфейс: <b>Resonance UI</b>",
+		["Invalid selection:"] = "Недопустимый выбор:",
+		["Invincibility"] = "Неуязвимость",
+		["Invisible Teleportation"] = "Невидимый телепорт",
+		["Item Transparency"] = "Прозрачность предмета",
+		["Jerk Off"] = "Дёрганье",
+		["Jerk Off Style"] = "Стиль дёрганья",
+		["JoJo Stand"] = "Стенд ДжоДжо",
+		["Job ID not found! This might be because your executor is protecting you from other people joining your server. Couldn't rejoin"] = "Идентификатор задания не найден! Возможно, это связано с тем, что ваш исполнитель защищает вас от присоединения других людей к вашему серверу. Не удалось присоединиться повторно",
+		["Join with Anti-Lag"] = "Подключиться с Anti-Lag",
+		["Join with script"] = "Подключиться со скриптом",
+		["Jump"] = "Прыжок",
+		["Jump Power"] = "Сила прыжка",
+		["Keep Both"] = "Сохранить оба",
+		["Keeps applying selected methods to "] = "Постоянно применяет выбранные методы к ",
+		["Keeps separate position and limb settings for every selected target"] = "Хранит отдельные настройки позиции и конечностей для каждой выбранной цели",
+		["Key Pickers"] = "Выбор клавиш",
+		["Keybind Menu"] = "Меню клавиш",
+		["Keybind already assigned"] = "Комбинация клавиш уже назначена",
+		["Keybinds"] = "Клавиши",
+		["Keybinds you can press for specific action"] = "Клавиши, которые можно нажать для выполнения определенного действия",
+		["Kick Method"] = "Метод кика",
+		["Kick Safety"] = "Безопасность кика",
+		["Kick Server Method"] = "Метод кика сервера",
+		["Kick Server Settings"] = "Настройки кика сервера",
+		["Kick Settings"] = "Настройки кика",
+		["Kick [Slow]"] = "Выброс [медленный]",
+		["Kickable part"] = "Часть, которую можно вытолкнуть",
+		["Kicked Player"] = "Игрок, исключенный из игры",
+		["Kicked Player Message"] = "Сообщение о кикнутом игроке",
+		["Kicked players: 0"] = "Кикнутых игроков: 0",
+		["Kicked players: <b>%*</b>"] = "Кикнутых игроков: <b>%*</b>",
+		["Kicked: "] = "Кикнут: ",
+		["Kicked: %kickedPlayer%"] = "Исключен: %kickedPlayer%",
+		["Kill Player"] = "Убить игрока",
+		["Lag Strength"] = "Сила лага",
+		["Language"] = "Язык",
+		["Large Animals"] = "Крупные животные",
+		["Last person who grabbed you: "] = "Последний человек, который схватил вас: ",
+		["Last person who grabbed you: nobody"] = "Последний, кто вас поймал: никто",
+		["Leaves after four detected kick flags instead of continuing to reset"] = "Уходит после четырёх detected kick flags вместо продолжения сброса",
+		["Left Arm"] = "Левая рука",
+		["Left Leg"] = "Левая нога",
+		["Left: %leftPlayer%, %listCount%"] = "Слева: %leftPlayer%, %listCount%",
+		["Length"] = "Длина",
+		["License"] = "Лицензия",
+		["Licensed to: <b>%s</b>"] = "Лицензия выдана: <b>%s</b>",
+		["Limb Damping"] = "Демпфирование конечностей",
+		["Limb Transparency"] = "Прозрачность конечностей",
+		["Limbs to delete"] = "Конечности для удаления",
+		["Limit Toys"] = "Лимит игрушек",
+		["Lincoln Planks"] = "Доски Линкольна",
+		["Line"] = "Линия",
+		["Line Color 1"] = "Цвет линии 1",
+		["Line Color 2"] = "Цвет линии 2",
+		["Line Color 3"] = "Цвет линии 3",
+		["Line Color 4"] = "Цвет линии 4",
+		["Line Color 5"] = "Цвет линии 5",
+		["Line Color 6"] = "Цвет линии 6",
+		["Line Color 7"] = "Цвет линии 7",
+		["Line Color 8"] = "Цвет линии 8",
+		["Line Colors"] = "Цвета линий",
+		["Line Lag Detected"] = "Обнаружена задержка линии",
+		["Line Lag Ended"] = "Задержка линии завершена",
+		["Line Texture"] = "Текстура линии",
+		["Line-Lag Server"] = "Line-Lag сервер",
+		["Lines"] = "Линии",
+		["Lists"] = "Списки",
+		["Load"] = "Загрузить",
+		["Load Custom Preset"] = "Загрузить пользовательский пресет",
+		["Load Preset"] = "Загрузить пресет",
+		["Loading modules..."] = "Загрузка модулей...",
+		["Lobotomy"] = "Lobotomy",
+		["Lobotomy has been done! Now you can't spawn anything, and when you grab someone, they get frozen in animation! Keep in mind that if you die, it will stop."] = "Лобэктомия выполнена! Теперь вы не можете ничего создавать, а когда вы хватаете кого-то, он замирает в анимации! Помните, что если вы умрете, это прекратится.",
+		["Local reload is unavailable: file persistence failed"] = "Локальная перезагрузка недоступна: сбой сохранения файла",
+		["Local reload is unavailable: this executor must support readfile and writefile"] = "Локальная перезагрузка недоступна: executor должен поддерживать readfile и writefile",
+		["Local time: 00:00"] = "Местное время: 00:00",
+		["Local time: <b>%*</b>"] = "Местное время: <b>%*</b>",
+		["LocalPlayer"] = "LocalPlayer",
+		["Location"] = "Место",
+		["Look Event Figures"] = "Смотреть события фигур",
+		["Loop Apply Method "] = "Цикловое применение метода ",
+		["Loop Head"] = "Начало цикла",
+		["Loop Jumping"] = "Цикличный прыжок",
+		["Loop Ragdoll"] = "Цикличный Ragdoll",
+		["Loop TP"] = "Цикличный TP",
+		["Loop TP to Location"] = "Цикличный TP в место",
+		["Loop TP to Player"] = "Цикличный TP к игроку",
+		["Lowest Ping"] = "Самый низкий пинг",
+		["Lowest Players"] = "Меньше игроков",
+		["Made by geekedface aka wraith.dev (killonline)"] = "Автор: geekedface aka wraith.dev (killonline)",
+		["Magnetic Speed"] = "Скорость магнита",
+		["Make Spawn Location"] = "Создать место спавна",
+		["Make Tsunami"] = "Создать цунами",
+		["Make figures out of players"] = "Создать фигуры из игроков",
+		["Makes any invisible players visible"] = "Делает любых невидимых игроков видимыми",
+		["Makes blackholes not disappear after spinning, until you turn this off."] = "Не даёт blackhole исчезнуть после вращения, пока вы это не выключите.",
+		["Makes sure that selected players will not get grabbed"] = "Гарантирует, что выбранные игроки не будут пойманы",
+		["Makes sure that selected players will not get kicked"] = "Гарантирует, что выбранные игроки не будут кикнуты",
+		["Makes you claim the casino automatically"] = "Автоматически захватывает казино для вас",
+		["Makes you not able to be burnt"] = "Не даёт вам сгореть",
+		["Makes you not able to be exploded"] = "Не даёт вам взорваться",
+		["Makes you not get killed in void"] = "Не даёт вам умереть в Void",
+		["Makes your character fall through Terrain water instead of swimming"] = "Заставляет персонажа падать через воду Terrain вместо плавания",
+		["Master Switch"] = "Главный переключатель",
+		["Max Speed"] = "Максимальная скорость",
+		["Maximum Players"] = "Максимум игроков",
+		["Mega Insane"] = "Мегабезумие",
+		["Menu"] = "Меню",
+		["Menu Keybind"] = "Клавиша меню",
+		["Method"] = "Метод",
+		["Method Settings"] = "Настройки метода",
+		["Method: Hitbox (Compatibility)"] = "Метод: Hitbox (совместимость)",
+		["Methods"] = "Методы",
+		["Minimum Players"] = "Минимум игроков",
+		["Misc"] = "Разное",
+		["Miscellaneous"] = "Разное",
+		["Miscellaneous useful dropdowns"] = "Различные полезные раскрывающиеся списки",
+		["Missionary Sex"] = "Секс в миссионерской позе",
+		["Mobile Buttons"] = "Мобильные кнопки",
+		["Modes"] = "Режимы",
+		["Moon Dance"] = "Танец луны",
+		["Mouse"] = "Мышь",
+		["Mouse-Lock"] = "Mouse-Lock",
+		["Mouse-Lock Key"] = "Клавиша Mouse-Lock",
+		["Move Speed"] = "Скорость передвижения",
+		["Movement"] = "Движение",
+		["Moving Dance"] = "Движущийся танец",
+		["Mute Ambience"] = "Отключить звуки окружения",
+		["Mute Boomboxes & Jukeboxes"] = "Отключить звук бумбоксов и музыкальных автоматов",
+		["Mute Explosions"] = "Отключить звук взрывов",
+		["Mute Instruments"] = "Отключить звук инструментов",
+		["Mute Rhythm Makers"] = "Отключить звук ритм-боксов",
+		["Mute Screams"] = "Отключить звук криков",
+		["Mute Soundwaves"] = "Отключить звуковые волны",
+		["NOT New"] = "НЕ новое",
+		["Name"] = "Название",
+		["Name Color"] = "Цвет названия",
+		["Name Offset"] = "Смещение названия",
+		["Name Outline"] = "Контур имени",
+		["Name Outline Transparency"] = "Прозрачность обводки названия",
+		["Name Size"] = "Размер названия",
+		["Name: %*"] = "Имя: %*",
+		["Net Owner Spam"] = "Net Owner Spam",
+		["Network"] = "Сеть",
+		["New Packet Size: "] = "Новый размер пакета: ",
+		["New also disables every sticky and touch detection script in PlayerScripts, keeps them disabled after respawn and protects you from packet lag via RakNet"] = "Также отключает все скрипты липкого и касания в PlayerScripts, сохраняет их отключёнными после respawn и защищает от packet lag через RakNet",
+		["Nickname"] = "Ник",
+		["No Ragdoll"] = "Без эффекта «рагдолл»",
+		["No available lottery found, to farm coins switch server or retoggle"] = "Доступных лотерей не найдено. Чтобы фармить монеты, переключитесь на другой сервер или снова включите эту функцию.",
+		["Noclip"] = "Noclip",
+		["Noclip Barrier"] = "Noclip барьер",
+		["Noclip Toys"] = "Noclip игрушки",
+		["Non-Swimmable Water"] = "Вода, по которой нельзя плыть",
+		["Non-collidable part"] = "Часть, с которой невозможно столкнуться",
+		["North America"] = "Северная Америка",
+		["Notification"] = "Уведомление",
+		["Notification Side"] = "Сторона уведомлений",
+		["Notification Test"] = "Тест уведомлений",
+		["Notifications"] = "Уведомления",
+		["Object Groups"] = "Группы объектов",
+		["Object Info"] = "Информация об объекте",
+		["Objects"] = "Объекты",
+		["Objects: "] = "Объекты: ",
+		["Objects: 0"] = "Объекты: 0",
+		["Off Server"] = "Off Server",
+		["Offset"] = "Смещение",
+		["Offset X"] = "Смещение X",
+		["Offset Y"] = "Смещение Y",
+		["Offset Z"] = "Смещение Z",
+		["Only Grab Plot Toys"] = "Только захват игрушек участка",
+		["Only Show Assigned"] = "Показывать только назначенные",
+		["Only Sticked"] = "Только прикрепленные",
+		["Only Your Inventory"] = "Только ваш инвентарь",
+		["Only go above 8 if you have \"Raised Toys Limit\" Gamepass!"] = "Превышайте значение 8 только в том случае, если у вас есть игровой пропуск «Увеличенный лимит игрушек»!",
+		["Only use if you know what you're doing!"] = "Используйте только если понимаете, что делаете!",
+		["Only use this if you have >= 100FPS!"] = "Используйте только при частоте кадров >= 100 к/с!",
+		["Open Keybind Menu"] = "Открыть меню клавиш",
+		["Options"] = "Настройки",
+		["Other things"] = "Прочее",
+		["Outline Color"] = "Цвет контура",
+		["Outline Thickness"] = "Толщина обводки",
+		["Outline Transparency"] = "Прозрачность обводки",
+		["Overview"] = "Обзор",
+		["Overview, license and updates"] = "Обзор, лицензия и обновления",
+		["Owner Name"] = "Имя владельца",
+		["PCLD Breaker"] = "Выключатель PCLD",
+		["Packet Lag Detected"] = "Обнаружена задержка пакетов",
+		["Packet Lag Ended"] = "Задержка пакетов прекращена",
+		["Packet Once"] = "Packet Once",
+		["Packet Size"] = "Размер пакета",
+		["Packet Size Changed"] = "Размер пакета изменен",
+		["Packet Size: "] = "Размер пакета: ",
+		["Packet-Lag Server"] = "Packet-Lag сервер",
+		["Packets"] = "Пакеты",
+		["Part not found for:"] = "Деталь не найдена для:",
+		["Part you are touching: %*"] = "Деталь, к которой вы прикасаетесь: %*",
+		["Particles"] = "Частицы",
+		["Pause Your Gucci"] = "Приостановить ваш Gucci",
+		["Pencil Penis"] = "Пенис-карандаш",
+		["Penis Shaft Length"] = "Длина ствола",
+		["Penis Shaft Spacing"] = "Расстояние между стволами",
+		["People can't grab you using Blobman"] = "Люди не могут вас поймать с помощью Blobman",
+		["People who touch you will have the selected consequences"] = "Люди, которые коснутся вас, получат выбранные последствия",
+		["Pickaxe on Back"] = "Кирка на спине",
+		["Player"] = "Игрок",
+		["Player ESP"] = "Player ESP",
+		["Player Kicked"] = "Игрок исключен",
+		["Player Left"] = "Игрок вышел",
+		["Player Left Message"] = "Сообщение об уходе игрока",
+		["Player Rejoined"] = "Игрок снова присоединился",
+		["Player Rejoined Message"] = "Сообщение о возвращении игрока",
+		["Player: "] = "Игрок: ",
+		["Players"] = "Игроки",
+		["Plots"] = "Участки",
+		["Poison parts won't kill you"] = "Части с ядом не убьют вас",
+		["Pose Center"] = "Центр позы",
+		["Pose Setup"] = "Настройка поз",
+		["Position"] = "Позиция",
+		["Position Desync"] = "Position Desync",
+		["Position Prediction"] = "Position Prediction",
+		["Position Type"] = "Тип позиции",
+		["Positions"] = "Позиции",
+		["Predicts the next server position of the target before teleporting to them and trying to grab them. This can cause issues if target's movement sequence isn't linear"] = "Предсказывает следующую серверную позицию цели перед телепортом к ней и попыткой захвата. Может вызвать проблемы, если последовательность движения цели нелинейна",
+		["Preferred Region"] = "Предпочитаемый регион",
+		["Preset"] = "Пресет",
+		["Preset Name"] = "Название пресета",
+		["Preset deleted: "] = "Предустановка удалена: ",
+		["Preset loaded: "] = "Предустановка загружена: ",
+		["Preset not found: "] = "Предустановка не найдена: ",
+		["Preset saved: "] = "Предустановка сохранена: ",
+		["Presets"] = "Пресеты",
+		["Prevents server-wide features from affecting people in the list above"] = "Не даёт серверным функциям влиять на людей в списке выше",
+		["Prevents you from getting snowballed"] = "Не даёт вас заснежить",
+		["Protects your character from sticky toys"] = "Защищает вашего персонажа от липких игрушек",
+		["Purple House"] = "Фиолетовый дом",
+		["Queues anti-lag on next teleport (server-hop or rejoin)"] = "Ставит anti-lag на следующее телепортирование (смена сервера или переподключение)",
+		["Quick Access"] = "Быстрый доступ",
+		["Quickly jump to the Settings tab"] = "Быстрый переход на вкладку Настройки",
+		["Quickly jump to the Visuals tab"] = "Быстрый переход на вкладку Визуалы",
+		["RGB China Hat"] = "RGB Китайская шляпа",
+		["RGB Clouds"] = "Облака RGB",
+		["RGB Fill"] = "Заливка RGB",
+		["RGB Highlight"] = "RGB-выделение",
+		["RGB Outline"] = "Контур RGB",
+		["RSC | "] = "RSC | ",
+		["Ragdoll Kill"] = "Убийство Ragdoll",
+		["Rainbow Fill"] = "Радужная заливка",
+		["Rainbow Name"] = "Имя радужного цвета",
+		["Rainbow Outline"] = "Контур радуги",
+		["Random"] = "Случайно",
+		["Realistic First Person"] = "Реалистичный вид от первого лица",
+		["Realistic Water"] = "Реалистичная вода",
+		["Reflectance"] = "Reflectance",
+		["Refresh"] = "Обновить",
+		["Region search failed. Error: "] = "Не удалось выполнить поиск региона. Ошибка: ",
+		["Rejoin"] = "Переподключиться",
+		["Rejoined: %rejoinedPlayer%, %listCount%"] = "Вернулся(-ась): %rejoinedPlayer%, %listCount%",
+		["Rejoins immediately as soon as you get kicked"] = "Мгновенно переподключается после кика",
+		["Release All"] = "Отпустить все",
+		["Release Toys"] = "Отпустить игрушки",
+		["Remove Anti-Kick"] = "Удалить Anti-Kick",
+		["Remove Anti-Kick [Sticky]"] = "Удалить Anti-Kick [Sticky]",
+		["Remove Arms Mouse"] = "Убрать мышь для оружия",
+		["Remove Button"] = "Удалить кнопку",
+		["Remove Gucci"] = "Удалить Gucci",
+		["Remove Gucci Plr"] = "Удалить Gucci Plr",
+		["Remove Invisibility"] = "Убрать невидимость",
+		["Remove Legs & Arms Mouse"] = "Убрать мышь «Ноги и руки»",
+		["Remove Legs Mouse"] = "Удалить мышь для ног",
+		["Remove Object"] = "Удалить объект",
+		["Remove Object from Group"] = "Удалить объект из группы",
+		["Remove arms"] = "Удалить руки",
+		["Remove legs"] = "Удалить ноги",
+		["Remove legs and arms"] = "Удалить ноги и руки",
+		["Remove this object from its current group first."] = "Сначала удалите этот объект из его текущей группы.",
+		["Remove-Gucci Settings"] = "Настройки Remove-Gucci",
+		["Reset Character"] = "Сбросить персонажа",
+		["Reset due to kick flag"] = "Сброс из-за флага исключения",
+		["Reset to Default"] = "Сбросить к стандартным",
+		["Resolve Desync"] = "Устранить десинхронизацию",
+		["Resonance"] = "Resonance",
+		["Resonance (Auto Reset)"] = "Резонанс (автоматический сброс)",
+		["Resonance v2.10"] = "Резонанс v2.10",
+		["Restores selected players if an explosion moves them"] = "Восстанавливает выбранных игроков, если взрыв их сдвинул",
+		["Right Arm"] = "Правая рука",
+		["Right Leg"] = "Правая нога",
+		["Right Shoulder"] = "Правое плечо",
+		["Ring Stack"] = "Набор колец",
+		["RoValra returned no active datacenters"] = "RoValra не обнаружила активных центров обработки данных",
+		["Roblox didn't return any public servers. Try again in a few seconds."] = "Roblox не предоставил ни одного публичного сервера. Повторите попытку через несколько секунд.",
+		["Roblox server search stopped. Error: "] = "Поиск сервера Roblox остановлен. Ошибка: ",
+		["Roblox sound ID or direct .mp3 link"] = "Идентификатор звука Roblox или прямая ссылка на .mp3",
+		["Rolled the casino and got: "] = "Сыграл(а) в казино и получил(а): ",
+		["Rotate Speed"] = "Скорость вращения",
+		["Rotation"] = "Вращение",
+		["Rotation X"] = "Вращение X",
+		["Rotation Y"] = "Вращение Y",
+		["Rotation Z"] = "Вращение Z",
+		["Russian language"] = "Русский язык",
+		["Rusty Fork"] = "Ржавая вилка",
+		["Safe Platform"] = "Безопасная платформа",
+		["Saturation"] = "Насыщенность",
+		["Save Current"] = "Сохранить текущий",
+		["Save Current Preset"] = "Сохранить текущий пресет",
+		["Save Custom Preset"] = "Сохранить пользовательский пресет",
+		["Saved Preset"] = "Сохранённый пресет",
+		["Saved custom preset!"] = "Сохранена пользовательская предустановка!",
+		["Scale"] = "Масштаб",
+		["Script"] = "Скрипт",
+		["Script loaded in "] = "Скрипт загружен в ",
+		["Script: <b>Resonance</b>"] = "Скрипт: <b>Resonance</b>",
+		["Select Keybind to Map"] = "Выберите клавишу для назначения",
+		["Select Plot"] = "Выбрать участок",
+		["Select a custom preset first."] = "Сначала выберите пользовательскую предустановку.",
+		["Select a preset first!"] = "Сначала выберите пресет!",
+		["Select an object group first."] = "Сначала выберите группу объектов.",
+		["Select limb"] = "Выберите конечность",
+		["Select or enter a preset name first!"] = "Сначала выберите или введите название пресета!",
+		["Select which to configure"] = "Выберите, что настроить",
+		["Selected %* in %*!"] = "Выбрано %* в %*!",
+		["Selected Targets Only"] = "Только выбранные цели",
+		["Selection"] = "Выбор",
+		["Send One Packet"] = "Отправить один пакет",
+		["Sending Delay"] = "Задержка отправки",
+		["Server"] = "Сервер",
+		["Server ESP"] = "ESP сервера",
+		["Server ESP [PCLD]"] = "Server ESP [PCLD]",
+		["Server Lag"] = "Server Lag",
+		["Server cache couldn't be saved: "] = "Не удалось сохранить кэш сервера: ",
+		["Server hops: <b>%d</b>"] = "Переходов на сервер: <b>%d</b>",
+		["Server hops: <b>0</b>"] = "Переходов на сервер: <b>0</b>",
+		["Server is full; trying another server in the selected region."] = "Сервер переполнен; выполняется попытка подключения к другому серверу в выбранном регионе.",
+		["Server players: 0/0"] = "Игроков на сервере: 0/0",
+		["Server players: <b>%*</b>"] = "Игроков на сервере: <b>%*</b>",
+		["Server-Hop Timer"] = "Таймер смены сервера",
+		["Server-hop"] = "Смена сервера",
+		["Server-hop after"] = "Смена сервера через",
+		["Server-hop failed: "] = "Ошибка при переходе на другой сервер: ",
+		["Server-hop retries cancelled. Roblox may still complete the teleport already requested."] = "Повторные попытки перехода на другой сервер отменены. Roblox все еще может выполнить уже запрошенную телепортацию.",
+		["Session"] = "Сессия",
+		["Session time: 0m 0s"] = "Время сессии: 0м 0с",
+		["Session time: <b>%dm %ds</b>"] = "Время сессии: <b>%dм %ds</b>",
+		["Set Custom Position"] = "Установить пользовательскую позицию",
+		["Settings"] = "Настройки",
+		["Shader presets refreshed."] = "Предустановки шейдера обновлены.",
+		["Shaders"] = "Шейдеры",
+		["Shape"] = "Форма",
+		["Shape Movement"] = "Движение формы",
+		["Shape Size"] = "Размер формы",
+		["Show Aura Radius"] = "Показать радиус ауры",
+		["Show FOV Circle"] = "Показать круг FOV",
+		["Show Icon"] = "Показать значок",
+		["Show Locally"] = "Показывать локально",
+		["Show Toy Aura Radius"] = "Показать радиус ауры игрушки",
+		["Show When Away"] = "Показывать, когда вас нет",
+		["Show to Back"] = "Показать сзади",
+		["Show to Front"] = "Показать на переднем плане",
+		["Shows you info about the object you're currently grabbing, what should I Add in this?"] = "Показывает информацию об объекте, который вы сейчас захватываете; что здесь добавить?",
+		["Shuriken Transparency"] = "Прозрачность шурикена",
+		["Shuriken in HRP"] = "Сюрикен в HRP",
+		["Silent Aim"] = "Silent Aim",
+		["Single/multiple Blobman target actions"] = "Действия с одной/несколькими целями-Блобменами",
+		["Single/multiple target actions"] = "Действия с одной/несколькими целями",
+		["Sit on Blobman"] = "Сесть на Блобмена",
+		["Size"] = "Размер",
+		["Skips your toys and toys of whitelisted players when grabbing or destroying"] = "Пропускает ваши игрушки и игрушки players из белого списка при захвате или уничтожении",
+		["Sky"] = "Небо",
+		["Skybox"] = "Skybox",
+		["Skybox Link/Image ID"] = "Ссылка/ID изображения Skybox",
+		["Sleigh [Invisible]"] = "Сани [Невидимые]",
+		["Slide Distance"] = "Дальность скольжения",
+		["Slide From"] = "Скольжение от",
+		["Smooth Click TP"] = "Smooth Click TP",
+		["Smooth Movement"] = "Плавное движение",
+		["Smoothness"] = "Плавность",
+		["Smooths the FPS and ping values shown in the watermark"] = "Сглаживает значения FPS и ping в водяном знаке",
+		["Something went wrong, tell the owner about this notification."] = "Что-то пошло не так. Сообщите владельцу об этом уведомлении.",
+		["Sound ID/MP3 Link"] = "ID звука/ссылка MP3",
+		["Sound Spam"] = "Sound Spam",
+		["Sounds to spam"] = "Звуки для спама",
+		["South America"] = "Южная Америка",
+		["Spams lines on everybody on the server (you don't see it)"] = "Спамит линиями на всех на сервере (вы это не видите)",
+		["Spawn Toy"] = "Создать игрушку",
+		["Spawned Toys: %*"] = "Созданные игрушки: %*",
+		["Spectate Player"] = "Наблюдать за игроком",
+		["Speed (seconds)"] = "Скорость (секунды)",
+		["Spin Dance"] = "Танец с вращением",
+		["Spin Dance 2"] = "Танец с вращением 2",
+		["Spin Speed"] = "Скорость вращения",
+		["Splits long self-teleports into short steps so the server sees normal movement instead of one big jump"] = "Разбивает длинные само-телепорты на короткие шаги, чтобы сервер видел обычное движение вместо одного большого прыжка",
+		["Standing Sex"] = "Секс стоя",
+		["Started at: <b>%s</b>"] = "Начало в: <b>%s</b>",
+		["Starting PCLD Break..."] = "Начинается перерыв PCLD...",
+		["Status: <b>Active</b>"] = "Статус: <b>Активна</b>",
+		["Status: Line lag started"] = "Статус: Началась задержка линии",
+		["Status: Line lag stopped"] = "Статус: Задержка линии остановлена",
+		["Status: Packet size changed"] = "Статус: Размер пакета изменен",
+		["Status: Started packet lagging"] = "Статус: началось отставание пакетов",
+		["Status: Stopped packet lagging"] = "Статус: задержка пакетов остановлена",
+		["Sticky ESP"] = "Sticky ESP",
+		["Streamer Mode"] = "Режим стримера",
+		["Strength"] = "Сила",
+		["Stuff only you can see"] = "То, что видите только вы",
+		["Successfully Unloaded in %* seconds"] = "Успешно выгружено за %* с",
+		["Successfully loaded custom preset!"] = "Пользовательская предустановка успешно загружена!",
+		["Successfully loaded notification MP3!"] = "MP3-файл уведомления успешно загружен!",
+		["Successfully loaded preset!"] = "Предустановка успешно загружена!",
+		["Successfully set sound!"] = "Звук успешно установлен!",
+		["Sun"] = "Солнце",
+		["Sun Size"] = "Размер солнца",
+		["Super Strength"] = "Супер-сила",
+		["Sword Slam"] = "Удар мечом",
+		["Sword Slice"] = "Удар мечом",
+		["TP To Void Platform"] = "TP на Void Platform",
+		["Target"] = "Цель",
+		["Target Part"] = "Часть цели",
+		["Targets Transparency"] = "Прозрачность целей",
+		["Teleport to Spawn"] = "Телепортироваться к месту появления",
+		["Teleporting"] = "Телепортация",
+		["Teleports you infinitely so you're unable to be grabbed"] = "Бесконечно телепортирует вас, поэтому вас нельзя поймать",
+		["Teleports you to a platform where victim cant spawn anti-kick shurikens, though it affects you as well [ONLY WORKS WHEN YOU HAVE RESONANCE ANTI-KICK ON AND ONLY WORKS GOOD ON CHEATERS]"] = "Телепортирует вас на платформу, где жертва не может создать anti-kick шурикены, хотя это влияет и на вас [РАБОТАЕТ ТОЛЬКО ПРИ ВКЛЮЧЁННОМ RESONANCE ANTI-KICK И ТОЛЬКО ХОРОШО НА ЧИТЕРАХ]",
+		["Teleports you to the house you own at a small amount of time left"] = "Телепортирует вас в ваш дом, когда остаётся мало времени",
+		["Teleports you up if you go far down into the void"] = "Телепортирует вас вверх, если вы далеко опускаетесь в Void",
+		["Temporarily turns off your Gucci to remove the target's, then turns yours back on"] = "Временно отключает ваш Gucci для удаления цельевого, затем снова включает ваш",
+		["Test Notification"] = "Тестовое уведомление",
+		["Text"] = "Текст",
+		["Texture"] = "Текстура",
+		["That custom preset doesn't exist anymore."] = "Этой пользовательской предустановки больше не существует.",
+		["The blobman keeps jumping while it follows you"] = "Блобман продолжает прыгать, пока следует за вами",
+		["The most default anti-grab"] = "Самый стандартный anti-grab",
+		["These toy types are never grabbed or destroyed"] = "Эти типы игрушек никогда не захватываются или не уничтожаются",
+		["Things you can apply to yourself"] = "То, что вы можете применить к себе",
+		["Third Person"] = "Вид от третьего лица",
+		["This Session"] = "Эта сессия",
+		["This binding is also assigned to: "] = "Это назначение клавиши также присвоено: ",
+		["This executor does not support queue_on_teleport"] = "Этот исполнитель не поддерживает queue_on_teleport",
+		["This function is currently being managed by another function."] = "В настоящее время этой функцией управляет другая функция.",
+		["This game is not supported; couldn't start the script"] = "Эта игра не поддерживается; не удалось запустить скрипт",
+		["This is how your notifications currently look."] = "Вот как сейчас выглядят ваши уведомления.",
+		["This object cannot be grouped."] = "Этот объект нельзя объединить в группу.",
+		["This player has Resonance immunity."] = "У этого игрока есть иммунитет к Резонансу.",
+		["This requires GUCCI Anti-Grab to be on! Breaks the server's grabs, casinos, etc."] = "Требуется включённый GUCCI Anti-Grab! Ломает захваты сервера, казино и т. д.",
+		["This takes 1.5 seconds, use only if you have time!"] = "Это занимает 1.5 секунды, используйте только если у вас есть время!",
+		["This will take some time, please wait..."] = "Это займет некоторое время, пожалуйста, подождите...",
+		["Time Of Day"] = "Время суток",
+		["Tint Color"] = "Цвет оттенка",
+		["Toggle"] = "Переключатель",
+		["Toggle Animation"] = "Анимация переключателя",
+		["Toggle Auras"] = "Переключить ауры",
+		["Toggle Blackhole Staying"] = "Переключить остаётся ли Blackhole",
+		["Toggle Custom Image"] = "Переключить пользовательское изображение",
+		["Toggle Custom Line"] = "Переключить пользовательскую линию",
+		["Toggle Custom Sound"] = "Переключить пользовательский звук",
+		["Toggle Extend Line"] = "Переключить удлинённую линию",
+		["Toggle Grabs"] = "Переключить захваты",
+		["Toggle Toy Auras"] = "Переключить ауры игрушек",
+		["Toggle Whitelist"] = "Переключить белый список",
+		["Toggles"] = "Переключатели",
+		["Toy"] = "Игрушка",
+		["Toy Aura Color"] = "Цвет ауры игрушки",
+		["Toy Auras"] = "Ауры игрушек",
+		["Toy Effects"] = "Эффекты игрушек",
+		["Toy Whitelist"] = "Белый список игрушек",
+		["Toys"] = "Игрушки",
+		["Toys Aura"] = "Аура игрушек",
+		["Toys Aura Update failed: "] = "Не удалось обновить ауру игрушек: ",
+		["Toys Limit"] = "Лимит игрушек",
+		["Tractor [Invisible]"] = "Трактор [Невидимый]",
+		["Train [Invisible]"] = "Поезд [Невидимый]",
+		["Train doesn't exist!"] = "Поезда не существует!",
+		["Train doesn't have seats!"] = "В поезде нет мест!",
+		["Train seat doesn't exist!"] = "Места в поезде не существует!",
+		["Translate the entire interface to Russian"] = "Переводить весь интерфейс на русский язык",
+		["Transparency"] = "Прозрачность",
+		["Trick"] = "Трюк",
+		["Trick Speed"] = "Скорость трюка",
+		["Tries to take the whole server down (extreme)"] = "Пытается уронить весь сервер (extreme)",
+		["Triggerbot"] = "Triggerbot",
+		["Turn on GUCCI Anti-Grab in the Shield Tab for this to work!"] = "Чтобы это сработало, включите функцию GUCCI Anti-Grab на вкладке «Защита»!",
+		["Type"] = "Тип",
+		["Type a custom preset name"] = "Введите пользовательское название предустановки",
+		["Type of default Anti-Grab"] = "Тип стандартного Anti-Grab",
+		["Type: Player"] = "Тип: игрок",
+		["Type: Toy/World Part"] = "Тип: игрушка/часть мира",
+		["UI Scale"] = "Масштаб UI",
+		["Unable to get kicked at all"] = "Невозможно быть кикнутым совсем",
+		["Unable to queue teleport: "] = "Не удалось поставить телепортацию в очередь: ",
+		["Unload Script"] = "Выгрузить скрипт",
+		["Unlock Mouse"] = "Разблокировать мышь",
+		["Unstick Grab"] = "Unstick Grab",
+		["Updated custom preset!"] = "Обновлена пользовательская предустановка!",
+		["Upside Down"] = "Вверх ногами",
+		["Usage"] = "Использование",
+		["User ID: <b>%d</b>"] = "ID пользователя: <b>%d</b>",
+		["Uses the game's raycast when supported, with a hitbox fallback"] = "Использует raycast игры при поддержке, с hitbox как запасным вариантом",
+		["Values"] = "Значения",
+		["Variables are replaced automatically:"] = "Переменные заменяются автоматически:",
+		["Vertical Offset"] = "Вертикальное смещение",
+		["Visual"] = "Визуал",
+		["Visuals"] = "Визуалы",
+		["Volume"] = "Громкость",
+		["Walk Speed"] = "Скорость ходьбы",
+		["Walk on water"] = "Ходьба по воде",
+		["Walkspeed"] = "Walkspeed",
+		["Water"] = "Вода",
+		["Water Color"] = "Цвет воды",
+		["Water Walk"] = "Water Walk",
+		["Watermark"] = "Watermark",
+		["Watermark: FPS"] = "Watermark: FPS",
+		["Watermark: Ping"] = "Watermark: Ping",
+		["Watermark: Smoothing"] = "Watermark: Smoothing",
+		["Watermark: Time"] = "Watermark: Time",
+		["Watermark: Update Speed"] = "Watermark: Update Speed",
+		["Watermark: Version"] = "Watermark: Version",
+		["Wave Size"] = "Размер волны",
+		["Wave Speed"] = "Скорость волны",
+		["Weird Back"] = "Странное возвращение",
+		["Welcome Back"] = "С возвращением",
+		["What interactable item will you use when doing anti-Net Owner"] = "Какой интерактивный предмет вы используете при anti-Net Owner",
+		["What limbs will you delete"] = "Какие конечности вы удалите",
+		["What limbs will you delete in the delete limbs aura"] = "Какие конечности вы удалите в ауре удаления конечностей",
+		["What limbs will you delete in the delete limbs toy effect"] = "Какие конечности вы удалите в эффекте игрушки удаления конечностей",
+		["What player names get replaced with"] = "На что заменяются имена игроков",
+		["What the Spawn Toy keybind spawns"] = "Что создаёт клавиша Spawn Toy",
+		["What toys to unstick from the player"] = "Какие игрушки открепить от игрока",
+		["What vehicle will you sit on during Gucci Anti Grab"] = "На каком транспортном средстве вы сидите во время Gucci Anti Grab",
+		["What will you do to the PLAYERS that are near you at the selected distance"] = "Что вы сделаете с PLAYER, которые находятся рядом с вами на выбранной дистанции",
+		["What will you do to the TOYS that are near you"] = "Что вы сделаете с TOYS, которые находятся рядом с вами",
+		["What will you do to the things that you grab with a line"] = "Что вы сделаете с вещами, которые захватываете линией",
+		["What will you do when someone touches you and you have Counter-attack on"] = "Что вы сделаете, когда кто-то коснётся вас при включённой Counter-attack",
+		["Which kind of toy anchors you while Anti Kick is running"] = "Какую игрушку якорит вас, пока работает Anti Kick",
+		["Which to Break"] = "Что сломать",
+		["Whitelist"] = "Белый список",
+		["Who spawned: %*"] = "Кто породил: %*",
+		["Wings Spacing"] = "Расстояние между крыльями",
+		["X Offset"] = "Смещение X",
+		["X Rotation"] = "Вращение X",
+		["Y Offset"] = "Смещение Y",
+		["Y Rotation"] = "Вращение Y",
+		["Yellow House"] = "Желтый дом",
+		["You (wtf, how?)"] = "Вы (что за чертовщина, как?)",
+		["You Decoy"] = "Вы — приманка",
+		["You are not able to chat with this person."] = "Вы не можете общаться с этим человеком.",
+		["You can't execute the script two times! Unload if you want to restart the script."] = "Вы не можете выполнить скрипт дважды! Выгрузите скрипт, если хотите перезапустить его.",
+		["You can't sit on other Vehicles while in Gucci!"] = "Вы не можете садиться в другие транспортные средства, находясь в Gucci!",
+		["You have high ping, so you might have issues while using the script! Your current ping: "] = "У вас высокий пинг, поэтому при использовании скрипта могут возникнуть проблемы! Ваш текущий пинг: ",
+		["You won't get painted"] = "Вы не будете закрашены",
+		["Your executor does not support filesystem presets."] = "Ваш исполнитель не поддерживает предустановки файловой системы.",
+		["Your executor does not support this feature!"] = "Ваш исполнитель не поддерживает эту функцию!",
+		["Your exploit does not support filesystem presets."] = "Ваш эксплойт не поддерживает предустановки файловой системы.",
+		["Your exploit does not support this feature"] = "Ваш эксплойт не поддерживает эту функцию",
+		["Your exploit is missing readfile/writefile support."] = "Вашему эксплойту не хватает поддержки readfile/writefile.",
+		["Z Offset"] = "Смещение Z",
+		["Z Rotation"] = "Вращение Z",
+		["[Break PCLD] Anti Kick"] = "[Break PCLD] Anti Kick",
+		["[GUCCI Anti Grab] "] = "[GUCCI Anti Grab] ",
+		["[GUCCI] Anti Grab"] = "[GUCCI] Anti Grab",
+		["[House Barrier] "] = "[Барьер дома] ",
+		["[Resonance] Target Kick Server failed: "] = "[Резонанс] Сбой сервера выталкивания цели: ",
+		["a script for Roblox exploits"] = "скрипт для Roblox",
+		["afternoon"] = "Добрый день",
+		["evening"] = "Добрый вечер",
+		["game is full"] = "игра заполнена",
+		["morning"] = "Доброе утро",
+		["night"] = "Доброй ночи",
+		["only You"] = "Только вы",
+		["readfile unavailable"] = "Функция readfile недоступна",
+		["redacted"] = "скрыто",
+		["repeat task.wait() until game:IsLoaded()"] = "repeat task.wait() until game:IsLoaded()",
+		["server is full"] = "Сервер переполнен",
+		["writefile is unavailable"] = "Функция writefile недоступна",
+		["• Allow sitting"] = "• Разрешить сидеть",
+		["• Anti-Lag Exploit"] = "• Эксплойт против лагов",
+		["• Anti-Lag skyboxes"] = "• Скайбоксы Anti-Lag",
+		["• Anti-kick restricting its own flag"] = "• Защита от кика, ограничивающая собственный флаг",
+		["• Auto-Clicker targets"] = "• Цели автокликера",
+		["• Auto-Clicker targets freezing"] = "• Замораживание целей автокликера",
+		["• Body/limb damping settings"] = "• Настройки демпфирования тела/конечностей",
+		["• Built-in shader presets"] = "• Встроенные пресеты шейдеров",
+		["• Control Character with walking/jumping/crouching animations"] = "• Управление персонажем с анимацией ходьбы/прыжков/приседаний",
+		["• Custom presets/JSON sharing"] = "• Пользовательские предустановки/обмен JSON",
+		["• Disable Void retoggling"] = "• Отключение повторного переключения Void",
+		["• Fix All button"] = "• Кнопка «Исправить все»",
+		["• Home tab Changelog nesting"] = "• Вложенность журнала изменений на вкладке «Главная»",
+		["• Invisible Teleportation [Network]"] = "• Невидимая телепортация [сеть]",
+		["• Limb rotation copying"] = "• Копирование вращения конечностей",
+		["• Overlapping parts in Anti Network Ownership"] = "• Перекрывающиеся части в Anti Network Ownership",
+		["• Pause Gucci"] = "• Пауза Gucci",
+		["• Pseudo-Anti-Lag skybox"] = "• Скайбокс с псевдофункцией Anti-Lag",
+		["• Reset timer/flag limits"] = "• Сброс ограничений таймера/флагов",
+		["• Sticky ESP"] = "• Прилипающий ESP",
+		["• Toys Aura"] = "• Аура игрушек",
+		["• UI animation/sidebar style"] = "• Анимация пользовательского интерфейса/стиль боковой панели",
+		["• Void Platform teleport"] = "• Телепортация с платформы пустоты",
+		["• Watermark content"] = "• Контент с водяным знаком",
+}
+
+local LanguagePatterns = {
+		{ "^Good night, <b>(.-)</b>%.$", "Доброй ночи, <b>%1</b>." },
+		{ "^Good morning, <b>(.-)</b>%.$", "Доброе утро, <b>%1</b>." },
+		{ "^Good afternoon, <b>(.-)</b>%.$", "Добрый день, <b>%1</b>." },
+		{ "^Good evening, <b>(.-)</b>%.$", "Добрый вечер, <b>%1</b>." },
+		{ "^Licensed to: <b>(.-)</b>$", "Лицензия выдана: <b>%1</b>" },
+		{ "^User ID: <b>(%d+)</b>$", "ID пользователя: <b>%1</b>" },
+		{ "^Started at: <b>(.-)</b>$", "Начало в: <b>%1</b>" },
+		{ "^Enabled toggles: <b>(.-)</b>$", "Включённых переключателей: <b>%1</b>" },
+		{ "^Local time: <b>(.-)</b>$", "Местное время: <b>%1</b>" },
+		{ "^Kicked players: <b>(.-)</b>$", "Кикнутых игроков: <b>%1</b>" },
+		{ "^Session time: <b>(%d+)m (%d+)s</b>$", "Время сессии: <b>%1м %2с</b>" },
+		{ "^Server players: <b>(.-)</b>$", "Игроков на сервере: <b>%1</b>" },
+		{ "^Server hops: <b>(%d+)</b>$", "Переходов на сервер: <b>%1</b>" },
+		{ "^Current Preset: <b>Custom</b>$", "Текущий пресет: <b>Пользовательский</b>" },
+		{ "^Current Preset: <b>(.-)</b>$", "Текущий пресет: <b>%1</b>" },
+		{ "^Last person who grabbed you: nobody$", "Последний, кто вас поймал: никто" },
+		{ "^Last person who grabbed you: (.-)$", "Последний, кто вас поймал: %1" },
+		{ "^Kicked: (.-)$", "Кикнут: %1" },
+		{ "^Packet Size: (.-)$", "Размер пакета: %1" },
+		{ "^New Packet Size: (.-)$", "Новый размер пакета: %1" },
+		{ "^Preset loaded: (.-)$", "Пресет загружен: %1" },
+		{ "^Preset saved: (.-)$", "Пресет сохранён: %1" },
+		{ "^Preset deleted: (.-)$", "Пресет удалён: %1" },
+		{ "^Preset not found: (.-)$", "Пресет не найден: %1" },
+		{ "^(.-) has been kicked%.$", "%1 был кикнут." },
+		{ "^(.-) left and was removed from (%d+) list%(s%)%.$", "%1 вышел и был удалён из списка: %2." },
+		{ "^(.-) rejoined and was restored to (%d+) list%(s%)%.$", "%1 вернулся и восстановлен в списке: %2." },
+		{ "^Script loaded in (.-) seconds$", "Скрипт загружен за %1 секунд" },
+		{ "^Successfully Unloaded in (.-) seconds$", "Успешно выгружено за %1 секунд" },
+		{ "^Cheater detected: (.-)$", "Обнаружен читер: %1" },
+		{ "^You have high ping, so you might have issues while using the script! Your current ping: (.-)$", "У вас высокий ping, возможны проблемы со скриптом! Ваш текущий ping: %1" },
+}
+
+local Language = { Enabled = false }
+local LanguageOriginals = setmetatable({}, { __mode = "k" })
+local LanguageLast = setmetatable({}, { __mode = "k" })
+local LanguageWatched = setmetatable({}, { __mode = "k" })
+local LanguageApplying = false
+
+local function LanguageTranslate(text)
+	if type(text) ~= "string" or text == "" then
+		return text
+	end
+	if not Language.Enabled then
+		return text
+	end
+	if text:find("\n", 1, true) then
+		local lines = {}
+		for line in (text .. "\n"):gmatch("(.-)\n") do
+			lines[#lines + 1] = LanguageTranslate(line)
+		end
+		return table.concat(lines, "\n")
+	end
+	local translated = LanguageDict[text]
+	if translated then
+		return translated
+	end
+	for _, rule in ipairs(LanguagePatterns) do
+		local result = text:gsub(rule[1], rule[2])
+		if result ~= text then
+			return result
+		end
+	end
+	return text
+end
+
+local function LanguageProperties(instance)
+	local ok, className = pcall(function()
+		return instance.ClassName
+	end)
+	if not ok then
+		return {}
+	end
+	if className == "TextBox" then
+		return { "PlaceholderText" }
+	elseif className == "TextLabel" or className == "TextButton" then
+		return { "Text" }
+	end
+	return {}
+end
+
+local function LanguageApplyProperty(instance, property)
+	if LanguageApplying or not Language.Enabled then
+		return
+	end
+	local ok, current = pcall(function()
+		return instance[property]
+	end)
+	if not ok or type(current) ~= "string" then
+		return
+	end
+	local originals = LanguageOriginals[instance]
+	if not originals then
+		originals = {}
+		LanguageOriginals[instance] = originals
+	end
+	local last = LanguageLast[instance]
+	if not last then
+		last = {}
+		LanguageLast[instance] = last
+	end
+	if originals[property] == nil or (last[property] ~= nil and current ~= last[property]) then
+		originals[property] = current
+	end
+	local translated = LanguageTranslate(current)
+	if translated ~= current then
+		LanguageApplying = true
+		local success = pcall(function()
+			instance[property] = translated
+		end)
+		LanguageApplying = false
+		last[property] = success and translated or current
+	else
+		last[property] = current
+	end
+end
+
+local function LanguageWatch(instance)
+	if LanguageWatched[instance] then
+		return
+	end
+	LanguageWatched[instance] = true
+	for _, property in ipairs(LanguageProperties(instance)) do
+		local ok, signal = pcall(function()
+			return instance:GetPropertyChangedSignal(property)
+		end)
+		if ok and signal then
+			signal:Connect(function()
+				LanguageApplyProperty(instance, property)
+			end)
+		end
+	end
+end
+
+local function LanguageScan(instance)
+	if not instance then
+		return
+	end
+	LanguageWatch(instance)
+	if Language.Enabled then
+		for _, property in ipairs(LanguageProperties(instance)) do
+			LanguageApplyProperty(instance, property)
+		end
+	end
+	local ok, children = pcall(instance.GetChildren, instance)
+	if not ok or type(children) ~= "table" then
+		return
+	end
+	for _, child in ipairs(children) do
+		LanguageScan(child)
+	end
+end
+
+local function LanguageRoots()
+	local roots = { ScreenGui }
+	if Library.ActiveLoading and Library.ActiveLoading.ScreenGui then
+		table.insert(roots, Library.ActiveLoading.ScreenGui)
+	end
+	local hui = gethui and gethui() or CoreGui
+	if hui then
+		for _, name in ipairs({ "RSC", "RSCCustomCrosshair", "Resonance", "ResonanceLoading", "ResonanceIntro" }) do
+			local root = hui:FindFirstChild(name)
+			if root then
+				table.insert(roots, root)
+			end
+		end
+	end
+	return roots
+end
+
+local function LanguageRefresh()
+	local seen = {}
+	for _, root in ipairs(LanguageRoots()) do
+		if root and not seen[root] then
+			seen[root] = true
+			LanguageScan(root)
+		end
+	end
+end
+
+local function LanguageRestore()
+	LanguageApplying = true
+	for instance, properties in pairs(LanguageOriginals) do
+		for property, value in pairs(properties) do
+			pcall(function()
+				instance[property] = value
+			end)
+		end
+	end
+	LanguageApplying = false
+	LanguageOriginals = setmetatable({}, { __mode = "k" })
+	LanguageLast = setmetatable({}, { __mode = "k" })
+	if TooltipLabel and TooltipLabel.Visible then
+		pcall(UpdateTooltipSize, true)
+	end
+end
+
+function Library:SetLanguage(enabled)
+	enabled = enabled == true
+	if Language.Enabled == enabled then
+		if enabled then
+			LanguageRefresh()
+		end
+		return
+	end
+	Language.Enabled = enabled
+	if enabled then
+		LanguageRefresh()
+	else
+		LanguageRestore()
+	end
+end
+
+Library.Language = Language
+local LanguageOriginalNew = New
+New = function(ClassName: string, Properties: { [string]: any }): any
+	local instance = LanguageOriginalNew(ClassName, Properties)
+	LanguageWatch(instance)
+	if Language.Enabled then
+		for _, property in ipairs(LanguageProperties(instance)) do
+			LanguageApplyProperty(instance, property)
+		end
+	end
+	return instance
+end
+
+LanguageScan(ScreenGui)
+LanguageScan(TooltipLabel)
+task.spawn(function()
+	while not Library.Unloaded do
+		if Language.Enabled then
+			LanguageRefresh()
+		end
+		task.wait(0.5)
+	end
+end)
+
 getgenv().Library = Library
 return Library
 ]=]
@@ -18108,8 +19352,8 @@ do
 							BlobFollowHipHeight = 0,
 							WatermarkUpdateSpeed = 1,
 							WatermarkSmoothing = 0.2,
-							StreamerScope = "Только вы",
-							StreamerNickname = "скрыто",
+							StreamerScope = "only You",
+							StreamerNickname = "redacted",
 							JerkOffStyle = "Default",
 							WaterWaveSize = 0.35,
 							WaterWaveSpeed = 18,
@@ -18150,7 +19394,7 @@ do
 							AutoServerHopTime = 30,
 							ServerHopMinPlayers = 0,
 							ServerHopMaxPlayers = Players.MaxPlayers,
-							ServerHopSort = "Ближайший датацентр",
+							ServerHopSort = "Closest Datacenter",
 							ServerHopRegion = "Automatic",
 						}
 
@@ -20004,7 +21248,7 @@ if value25 and featureState.InvisibleTeleportation and (arg.Name == "HumanoidRoo
 
 							local streamerScope = configValues.StreamerScope
 
-							if streamerScope == "Только вы" then
+							if streamerScope == "only You" then
 								return value24 == localPlayer
 							end
 
@@ -20027,7 +21271,7 @@ if value25 and featureState.InvisibleTeleportation and (arg.Name == "HumanoidRoo
 									streamerNameCount += 1
 									local streamerNick = configValues.StreamerNickname
 								if streamerNick == nil or streamerNick == "" then
-									streamerNick = "скрыто"
+									streamerNick = "redacted"
 								end
 								streamerName = streamerNick .. streamerNameCount
 									streamerNameCache[value24] = streamerName
@@ -31411,7 +32655,7 @@ end
 			local num36 = math.min(configValues.ServerHopMinPlayers, configValues.ServerHopMaxPlayers)
 			local text5
 
-			if configValues.ServerHopSort == "Больше игроков" or num36 >= Players.MaxPlayers / 2 then
+			if configValues.ServerHopSort == "Highest Players" or num36 >= Players.MaxPlayers / 2 then
 				text5 = "Desc"
 			else
 				text5 = "Asc"
@@ -31486,20 +32730,20 @@ end
 				return
 			end
 
-			if configValues.ServerHopSort == "Ближайший датацентр" or configValues.ServerHopSort == "Lowest Ping" or configValues.ServerHopSort == "Случайно" then
+			if configValues.ServerHopSort == "Closest Datacenter" or configValues.ServerHopSort == "Lowest Ping" or configValues.ServerHopSort == "Random" then
 				return arg[math.random(1, #arg)]
 			end
 
 			table.sort(arg, function(arg2, arg3)
 				local playing, playing2
 
-				if configValues.ServerHopSort == "Меньше игроков" then
+				if configValues.ServerHopSort == "Lowest Players" then
 					playing = arg2.Playing
 					playing2 = arg3.Playing
-				elseif configValues.ServerHopSort == "Больше игроков" then
+				elseif configValues.ServerHopSort == "Highest Players" then
 					playing = -arg2.Playing
 					playing2 = -arg3.Playing
-				elseif configValues.ServerHopSort == "Выше FPS" then
+				elseif configValues.ServerHopSort == "Highest FPS" then
 					playing = -(arg2.FPS or 0)
 					playing2 = -(arg3.FPS or 0)
 				else
@@ -35930,7 +37174,7 @@ Escape Timer: %*]]
 		end)
 
 		tabPages = {
-			Home = window:AddTab("<b>Главная</b>", "house", "Обзор, лицензия и обновления"),
+			Home = window:AddTab("<b>Home</b>", "house", "Overview, license and updates"),
 			Player = window:AddTab("<b>Player</b>", "person-standing", "Things you can apply to yourself"),
 			Combat = window:AddTab("<b>Combat</b>", "hand", "Grab/Line/Auras stuff"),
 			Invincibility = window:AddTab("<b>Invincibility</b>", "shield", "Defense"),
@@ -35946,7 +37190,21 @@ Escape Timer: %*]]
 		}
 
 	do
-		local Greetings = tabPages.Home:AddLeftGroupbox("С возвращением", "chess-queen")
+		local Language = tabPages.Home:AddLeftGroupbox("Language", "languages")
+		Language:AddToggle("RussianLanguage", {
+			Text = "Russian language",
+			Default = false,
+			Tooltip = "Translate the entire interface to Russian",
+			Callback = function(enabled)
+				if uiLib.SetLanguage then
+					uiLib.SetLanguage(enabled)
+				end
+			end,
+		})
+	end
+
+	do
+		local Greetings = tabPages.Home:AddLeftGroupbox("Welcome Back", "chess-queen")
 		Greetings:AddDivider()
 
 		local thumbnail = string.format("rbxthumb://type=AvatarBust&id=%d&w=180&h=180", localPlayer.UserId)
@@ -35990,23 +37248,23 @@ Escape Timer: %*]]
 		Greetings:AddDivider()
 
 		local hour = tonumber(os.date("%H")) or 12
-		local greeting = "Доброй ночи"
+		local greeting = "night"
 		if hour >= 5 and hour < 12 then
-			greeting = "Доброе утро"
+			greeting = "morning"
 		elseif hour >= 12 and hour < 17 then
-			greeting = "Добрый день"
+			greeting = "afternoon"
 		elseif hour >= 17 and hour < 21 then
-			greeting = "Добрый вечер"
+			greeting = "evening"
 		end
 		Greetings:AddLabel({ Text = "<b>Resonance v2.10</b>", DoesWrap = true, Size = 22 })
-		Greetings:AddLabel({ Text = ("%s, <b>%s</b>!"):format(greeting, localPlayer.DisplayName), DoesWrap = true })
-		Greetings:AddLabel({ Text = "Автор: geekedface aka wraith.dev (killonline)", DoesWrap = true })
+		Greetings:AddLabel({ Text = ("Good %s, <b>%s</b>."):format(greeting, localPlayer.DisplayName), DoesWrap = true })
+		Greetings:AddLabel({ Text = "Made by geekedface aka wraith.dev (killonline)", DoesWrap = true })
 
-		Greetings:AddDivider("Быстрый доступ")
+		Greetings:AddDivider("Quick Access")
 
 		Greetings:AddButton({
-			Text = "Визуалы",
-			Tooltip = "Быстрый переход на вкладку Визуалы",
+			Text = "Visuals",
+			Tooltip = "Quickly jump to the Visuals tab",
 			Half = "Left",
 			Func = function()
 				tabPages.Visual:Show()
@@ -36014,8 +37272,8 @@ Escape Timer: %*]]
 		})
 
 		Greetings:AddButton({
-			Text = "Настройки",
-			Tooltip = "Быстрый переход на вкладку Настройки",
+			Text = "Settings",
+			Tooltip = "Quickly jump to the Settings tab",
 			Half = "Right",
 			Func = function()
 				tabPages.Settings:Show()
@@ -36024,40 +37282,40 @@ Escape Timer: %*]]
 	end
 
 	do
-		local StreamerMode = tabPages.Home:AddLeftGroupbox("Режим стримера", "venetian-mask")
+		local StreamerMode = tabPages.Home:AddLeftGroupbox("Streamer Mode", "venetian-mask")
 
 		StreamerMode:AddToggle("StreamerMode", {
-			Text = "Выключено",
+			Text = "Disabled",
 			Default = false,
-			Tooltip = "Скрывает имена игроков с обобщёнными заменами",
+			Tooltip = "Hides player names with generic replacements",
 			Callback = function(streamerMode)
 				if toggles.StreamerMode and toggles.StreamerMode.SetText then
-					toggles.StreamerMode:SetText(streamerMode and "Включено" or "Выключено")
+					toggles.StreamerMode:SetText(streamerMode and "Enabled" or "Disabled")
 				end
 			end,
 		})
 
 		StreamerMode:AddDropdown("StreamerScope", {
-			Values = { "Только вы", "Все" },
+			Values = { "only You", "Everyone" },
 			ValueImages = {
-				["Только вы"] = "user",
-				["Все"] = "users",
+				["only You"] = "user",
+				["Everyone"] = "users",
 			},
-			Default = "Только вы",
+			Default = "only You",
 			Multi = false,
-			Text = "Затронуть",
+			Text = "Affects",
 			Callback = function(streamerScope)
 				configValues.StreamerScope = streamerScope
 			end,
 		})
 
 		StreamerMode:AddInput("StreamerNickname", {
-			Default = "скрыто",
+			Default = "redacted",
 			Numeric = false,
 			Finished = true,
-			Placeholder = "скрыто",
-			Text = "Ник",
-			Tooltip = "На что заменяются имена игроков",
+			Placeholder = "redacted",
+			Text = "Nickname",
+			Tooltip = "What player names get replaced with",
 			Callback = function(streamerNickname)
 				configValues.StreamerNickname = streamerNickname
 			end,
@@ -36065,45 +37323,45 @@ Escape Timer: %*]]
 	end
 
 		do
-			local Changelog = tabPages.Home:AddLeftGroupbox("Список изменений", "scroll-text")
+			local Changelog = tabPages.Home:AddLeftGroupbox("Changelog", "scroll-text")
 
 			Changelog:AddLabel({ Text = [[<b>Resonance v2.10</b>
-• Аура игрушек
-• Эксплойт Anti-Lag
-• Реанимация для Anti Grab
-• Разрешить сидеть
-• Пауза Gucci
-• Исправление всех кнопок
-• Телепорт на Void Platform
-• Невидимый телепорт [Network]
-• Копирование поворота конечностей
-• Настройки демпфирования тела и конечностей
-• Сброс таймера и лимитов флагов
+• Toys Aura
+• Anti-Lag Exploit
+• Reanimation for Anti Grab
+• Allow sitting
+• Pause Gucci
+• Fix All button
+• Void Platform teleport
+• Invisible Teleportation [Network]
+• Limb rotation copying
+• Body/limb damping settings
+• Reset timer/flag limits
 • Sticky ESP
-• Пользовательские пресеты и обмен JSON
-• Содержимое водяного знака
-• Анимация UI и стиль сайдбара
+• Custom presets/JSON sharing
+• Watermark content
+• UI animation/sidebar style
 
-<b>Исправлено</b>
-• Пересекающиеся части в Anti Network Ownership
-• Замерзание целей Auto-Clicker
-• Anti-kick ограничивал собственный флаг
-• Повторное включение Void
+<b>Fixed</b>
+• Overlapping parts in Anti Network Ownership
+• Auto-Clicker targets freezing
+• Anti-kick restricting its own flag
+• Disable Void retoggling
 
-<b>Удалено</b>
-• Вложенность списка изменений во вкладке Home
-• Управление персонажем с анимациями ходьбы, прыжков и приседаний
-• Цели Auto-Clicker
-• Псевдо-Anti-Lag skybox
-• Встроенные пресеты шейдеров
-• Небо Anti-Lag]], DoesWrap = true, Size = 16 })
+<b>Removed</b>
+• Home tab Changelog nesting
+• Control Character with walking/jumping/crouching animations
+• Auto-Clicker targets
+• Pseudo-Anti-Lag skybox
+• Built-in shader presets
+• Anti-Lag skyboxes]], DoesWrap = true, Size = 16 })
 		end
 
 		do
-			local Overview = tabPages.Home:AddRightTabbox("Обзор", "chart-no-axes-combined")
-			local SessionTab = Overview:AddTab("Сессия", "clock")
-			local LicenseTab = Overview:AddTab("Лицензия", "key-square")
-			local UsageTab = Overview:AddTab("Использование", "chart-column")
+			local Overview = tabPages.Home:AddRightTabbox("Overview", "chart-no-axes-combined")
+			local SessionTab = Overview:AddTab("Session", "clock")
+			local LicenseTab = Overview:AddTab("License", "key-square")
+			local UsageTab = Overview:AddTab("Usage", "chart-column")
 
 			local cardHolder = Instance.new("Frame")
 			cardHolder.Name = "GameCardHolder"
@@ -36124,27 +37382,27 @@ Escape Timer: %*]]
 			cardCorners.Parent = cardImage
 
 			SessionTab:AddLabel("GameNameLabel", { Text = "<b>Fling Things and People</b>", DoesWrap = true, Size = 16 })
-			SessionTab:AddLabel("BuildLabel", { Text = "Сборка: <b>v2.10</b>", DoesWrap = true })
-			SessionTab:AddDivider("Эта сессия")
-			SessionTab:AddLabel("CurrentTime", { Text = "Местное время: 00:00", DoesWrap = true })
-			SessionTab:AddLabel("SpentTime", { Text = "Время сессии: 0м 0с", DoesWrap = true })
-			SessionTab:AddLabel("ServerPlayers", { Text = "Игроков на сервере: 0/0", DoesWrap = true })
-			SessionTab:AddLabel("TogglesCurrentlyOn", { Text = "Включённых переключателей: 0", DoesWrap = true })
-			SessionTab:AddLabel("LabelHi", { Text = "Кикнутых игроков: 0", DoesWrap = true })
+			SessionTab:AddLabel("BuildLabel", { Text = "Build: <b>v2.10</b>", DoesWrap = true })
+			SessionTab:AddDivider("This Session")
+			SessionTab:AddLabel("CurrentTime", { Text = "Local time: 00:00", DoesWrap = true })
+			SessionTab:AddLabel("SpentTime", { Text = "Session time: 0m 0s", DoesWrap = true })
+			SessionTab:AddLabel("ServerPlayers", { Text = "Server players: 0/0", DoesWrap = true })
+			SessionTab:AddLabel("TogglesCurrentlyOn", { Text = "Enabled toggles: 0", DoesWrap = true })
+			SessionTab:AddLabel("LabelHi", { Text = "Kicked players: 0", DoesWrap = true })
 
-			LicenseTab:AddLabel({ Text = ("Лицензия выдана: <b>%s</b>"):format(localPlayer.DisplayName), DoesWrap = true })
-			LicenseTab:AddLabel({ Text = ("ID пользователя: <b>%d</b>"):format(localPlayer.UserId), DoesWrap = true })
-			LicenseTab:AddDivider("Лицензия")
-			LicenseTab:AddLabel({ Text = "Статус: <b>Активна</b>", DoesWrap = true })
-			LicenseTab:AddLabel({ Text = "Скрипт: <b>Resonance</b>", DoesWrap = true })
-			LicenseTab:AddLabel({ Text = "Сборка: <b>v2.10</b>", DoesWrap = true })
+			LicenseTab:AddLabel({ Text = ("Licensed to: <b>%s</b>"):format(localPlayer.DisplayName), DoesWrap = true })
+			LicenseTab:AddLabel({ Text = ("User ID: <b>%d</b>"):format(localPlayer.UserId), DoesWrap = true })
+			LicenseTab:AddDivider("License")
+			LicenseTab:AddLabel({ Text = "Status: <b>Active</b>", DoesWrap = true })
+			LicenseTab:AddLabel({ Text = "Script: <b>Resonance</b>", DoesWrap = true })
+			LicenseTab:AddLabel({ Text = "Build: <b>v2.10</b>", DoesWrap = true })
 
-			UsageTab:AddDivider("Эта сессия")
-			UsageTab:AddLabel({ Text = ("Начало в: <b>%s</b>"):format(os.date("%H:%M")), DoesWrap = true })
-			UsageTab:AddLabel("ServerHopsCount", { Text = "Переходов на сервер: <b>0</b>", DoesWrap = true })
-			UsageTab:AddDivider("Скрипт")
-			UsageTab:AddLabel({ Text = "Сборка: <b>v2.10</b>", DoesWrap = true })
-			UsageTab:AddLabel({ Text = "Интерфейс: <b>Resonance UI</b>", DoesWrap = true })
+			UsageTab:AddDivider("This Session")
+			UsageTab:AddLabel({ Text = ("Started at: <b>%s</b>"):format(os.date("%H:%M")), DoesWrap = true })
+			UsageTab:AddLabel("ServerHopsCount", { Text = "Server hops: <b>0</b>", DoesWrap = true })
+			UsageTab:AddDivider("Script")
+			UsageTab:AddLabel({ Text = "Build: <b>v2.10</b>", DoesWrap = true })
+			UsageTab:AddLabel({ Text = "Interface: <b>Resonance UI</b>", DoesWrap = true })
 		end
 
 		api.UpdateEnabledToggleCount = function()
@@ -36159,7 +37417,7 @@ Escape Timer: %*]]
 			if uiLib.Labels.TogglesCurrentlyOn then
 				local togglesCurrentlyOn = uiLib.Labels.TogglesCurrentlyOn
 				local setText = togglesCurrentlyOn.SetText
-				local text5 = ("Включённых переключателей: <b>%*</b>"):format(num36)
+				local text5 = ("Enabled toggles: <b>%*</b>"):format(num36)
 				setText(togglesCurrentlyOn, text5)
 			end
 		end
@@ -36182,7 +37440,7 @@ Escape Timer: %*]]
 				if value25 ~= value22 then
 					local currentTime = uiLib.Labels.CurrentTime
 					local setText = currentTime.SetText
-					local text5 = ("Местное время: <b>%*</b>"):format(value25)
+					local text5 = ("Local time: <b>%*</b>"):format(value25)
 					setText(currentTime, text5)
 					value22 = value25
 				end
@@ -36190,7 +37448,7 @@ Escape Timer: %*]]
 				if blackHoles ~= value23 then
 					local labelHi = uiLib.Labels.LabelHi
 					local setText = labelHi.SetText
-					local text5 = ("Кикнутых игроков: <b>%*</b>"):format(blackHoles)
+					local text5 = ("Kicked players: <b>%*</b>"):format(blackHoles)
 					setText(labelHi, text5)
 					value23 = blackHoles
 				end
@@ -36198,7 +37456,7 @@ Escape Timer: %*]]
 				if num36 ~= value24 then
 					local spentTime = uiLib.Labels.SpentTime
 					local setText = spentTime.SetText
-					local text5 = ("Время сессии: <b>%dм %ds</b>"):format(num36 // 60, num36 % 60)
+					local text5 = ("Session time: <b>%dm %ds</b>"):format(num36 // 60, num36 % 60)
 					setText(spentTime, text5)
 					value24 = num36
 				end
@@ -36208,7 +37466,7 @@ Escape Timer: %*]]
 				if serverPlayers ~= value38 and uiLib.Labels.ServerPlayers then
 					local serverPlayersLabel = uiLib.Labels.ServerPlayers
 					local setText = serverPlayersLabel.SetText
-					setText(serverPlayersLabel, ("Игроков на сервере: <b>%*</b>"):format(serverPlayers))
+					setText(serverPlayersLabel, ("Server players: <b>%*</b>"):format(serverPlayers))
 					value38 = serverPlayers
 				end
 
@@ -36217,19 +37475,19 @@ Escape Timer: %*]]
 				if serverHops ~= value39 and uiLib.Labels.ServerHopsCount then
 					local serverHopsLabel = uiLib.Labels.ServerHopsCount
 					local setText = serverHopsLabel.SetText
-					setText(serverHopsLabel, ("Переходов на сервер: <b>%d</b>"):format(serverHops))
+					setText(serverHopsLabel, ("Server hops: <b>%d</b>"):format(serverHops))
 					value39 = serverHops
 				end
 			end
 		end)
 
 		do
-			local Script = tabPages.Home:AddRightTabbox("Сервер", "server")
-			local ServerActions = Script:AddTab("Действия", "mouse-pointer-click")
-			local ServerHopTab = Script:AddTab("Смена сервера", "server")
+			local Script = tabPages.Home:AddRightTabbox("Server", "server")
+			local ServerActions = Script:AddTab("Actions", "mouse-pointer-click")
+			local ServerHopTab = Script:AddTab("Server-hop", "server")
 
 					ServerActions:AddButton({
-				Text = "Выгрузить скрипт",
+				Text = "Unload Script",
 						Icon = "log-out",
 				Func = function()
 					uiLib:Unload()
@@ -36238,7 +37496,7 @@ Escape Timer: %*]]
 			})
 
 			ServerActions:AddButton({
-				Text = "Переподключиться",
+				Text = "Rejoin",
 						Icon = "rotate-ccw",
 				Func = function()
 					api.Rejoin(featureState.RejoinWithAntiLag ~= false, featureState.RejoinWithScript)
@@ -36247,7 +37505,7 @@ Escape Timer: %*]]
 			})
 
 			sharedState.ServerHop.Button = ServerActions:AddButton({
-				Text = "Смена сервера",
+				Text = "Server-hop",
 						Icon = "server",
 				Func = function()
 					if sharedState.ServerHop.Busy or sharedState.ServerHop.Pending or sharedState.ServerHop.Retrying then
@@ -36260,19 +37518,19 @@ Escape Timer: %*]]
 				DoubleClick = true,
 			})
 
-			ServerActions:AddDivider("Настройки")
+			ServerActions:AddDivider("Options")
 
 			ServerActions:AddToggle("AutoRj", {
-				Text = "Автопереподключение",
-				Tooltip = "Мгновенно переподключается после кика",
+				Text = "Auto Rejoin",
+				Tooltip = "Rejoins immediately as soon as you get kicked",
 				Callback = function(autoRejoin)
 					featureState.AutoRejoin = autoRejoin
 				end,
 			})
 
 			ServerActions:AddToggle("RejoinWithAntiLag", {
-				Text = "Подключиться с Anti-Lag",
-				Tooltip = "Ставит anti-lag на следующее телепортирование (смена сервера или переподключение)",
+				Text = "Join with Anti-Lag",
+				Tooltip = "Queues anti-lag on next teleport (server-hop or rejoin)",
 				Default = true,
 				Callback = function(rejoinWithAntiLag)
 					featureState.RejoinWithAntiLag = rejoinWithAntiLag
@@ -36280,8 +37538,8 @@ Escape Timer: %*]]
 			})
 
 			ServerActions:AddToggle("RejoinWithScript", {
-				Text = "Подключиться со скриптом",
-				Tooltip = "Выполняет скрипт после телепорта (смена сервера или переподключение)",
+				Text = "Join with script",
+				Tooltip = "Executes the script for you after teleporting (server-hop or rejoin)",
 				Callback = function(rejoinWithScript)
 					if not reloadPath and rejoinWithScript then
 						featureState.RejoinWithScript = false
@@ -36290,7 +37548,7 @@ Escape Timer: %*]]
 							toggles.RejoinWithScript:SetValue(false)
 						end)
 
-						notify("Локальная перезагрузка недоступна: executor должен поддерживать readfile и writefile")
+						notify("Local reload is unavailable: this executor must support readfile and writefile")
 						return
 					end
 
@@ -36303,8 +37561,8 @@ Escape Timer: %*]]
 				Default = 1,
 				Multi = false,
 				Searchable = true,
-				Text = "Предпочитаемый регион",
-				Tooltip = "Выбирает ближайший датацентр внутри выбранного континента; Automatic сначала выбирает ближайший континент",
+				Text = "Preferred Region",
+				Tooltip = "Chooses the closest datacenter inside the selected continent; Automatic chooses the closest continent first",
 				Callback = function(serverHopRegion)
 					configValues.ServerHopRegion = serverHopRegion
 				end,
@@ -36312,29 +37570,29 @@ Escape Timer: %*]]
 
 			ServerHopTab:AddDropdown("ServerHopSort", {
 				Values = {
-					"Ближайший датацентр",
-					"Меньше игроков",
-					"Больше игроков",
-					"Выше FPS",
-					"Случайно",
+					"Closest Datacenter",
+					"Lowest Players",
+					"Highest Players",
+					"Highest FPS",
+					"Random",
 				},
 			ValueImages = {
-				["Ближайший датацентр"] = "locate-fixed",
-				["Меньше игроков"] = "users-round",
-				["Больше игроков"] = "users",
-				["Выше FPS"] = "gauge",
-				["Случайно"] = "sparkles",
+				["Closest Datacenter"] = "locate-fixed",
+				["Lowest Players"] = "users-round",
+				["Highest Players"] = "users",
+				["Highest FPS"] = "gauge",
+				["Random"] = "sparkles",
 			},
 				Default = 1,
 				Multi = false,
-				Text = "Выбор",
+				Text = "Selection",
 				Callback = function(serverHopSort)
 					configValues.ServerHopSort = serverHopSort
 				end,
 			})
 
 			ServerHopTab:AddSlider("ServerHopMinPlayers", {
-				Text = "Минимум игроков",
+				Text = "Minimum Players",
 				Default = 0,
 				Min = 0,
 				Max = Players.MaxPlayers,
@@ -36346,7 +37604,7 @@ Escape Timer: %*]]
 			})
 
 			ServerHopTab:AddSlider("ServerHopMaxPlayers", {
-				Text = "Максимум игроков",
+				Text = "Maximum Players",
 				Default = Players.MaxPlayers,
 				Min = 0,
 				Max = Players.MaxPlayers,
@@ -36357,15 +37615,15 @@ Escape Timer: %*]]
 				end,
 			})
 
-			ServerHopTab:AddDivider("Таймер смены сервера")
+			ServerHopTab:AddDivider("Server-Hop Timer")
 
 			ServerHopTab:AddSlider("AutoServerHopTime", {
-				Text = "Смена сервера через",
+				Text = "Server-hop after",
 				Default = 30,
 				Min = 1,
 				Max = 360,
 				Rounding = 0,
-				Suffix = " сек.",
+				Suffix = " seconds",
 				Compact = true,
 				Callback = function(autoServerHopTime)
 					configValues.AutoServerHopTime = autoServerHopTime
@@ -36377,8 +37635,8 @@ Escape Timer: %*]]
 			})
 
 			ServerHopTab:AddToggle("AutoServerHop", {
-				Text = "Авто-смена сервера",
-				Tooltip = "Автоматически меняет сервер после выбранного времени",
+				Text = "Auto Server-Hop",
+				Tooltip = "Automatically server-hops after the selected time",
 				Callback = function(autoServerHop)
 					featureState.AutoServerHop = autoServerHop
 					api.ScheduleAutoServerHop()
@@ -45771,6 +47029,7 @@ Rejoined: %rejoinedPlayer%, %listCount%]],
 		"GroupHighlight",
 		"GroupFill",
 		"GroupOutline",
+		"RussianLanguage",
 	})
 
 	configService:SetFolder("Resonance/FTAP")
