@@ -43325,850 +43325,6 @@ Escape Timer: %*]]
 	end
 
 	do
-		local Graphics = tabPages.Visual:AddRightGroupbox("Graphics", "file-image")
-		local num36 = 0
-		local num37 = 0.004
-		local num38 = 128
-
-		local function func21(arg)
-			if os.clock() - arg < num37 then
-				return arg
-			end
-			RunService.Heartbeat:Wait()
-			return os.clock()
-		end
-
-		local function func22(arg)
-			local now2 = os.clock()
-
-			for i = #sharedState.WaterParts, 1, -1 do
-				if arg ~= num36 then
-					return false
-				end
-				local value20 = sharedState.WaterParts[i]
-				local value21 = value20[1]
-				local transparency = value20[2]
-
-				if value21 and value21.Parent then
-					local value = toggles.WaterWalk and toggles.WaterWalk.Value
-
-					if value and transparency ~= 1 then
-						transparency = 0.5
-					end
-
-					value21.Transparency = transparency
-
-					if not value and sharedState.WaterPartStates[value21] then
-						value21.CanCollide = sharedState.WaterPartStates[value21][1]
-						sharedState.WaterPartStates[value21] = nil
-					end
-				end
-
-				sharedState.WaterParts[i] = nil
-				now2 = func21(now2)
-			end
-
-			for i = #sharedState.WaterRegions, 1, -1 do
-				if arg ~= num36 then
-					return false
-				end
-				terrain:FillRegion(sharedState.WaterRegions[i], 4, Enum.Material.Air)
-				sharedState.WaterRegions[i] = nil
-				now2 = func21(now2)
-			end
-
-			table.clear(sharedState.WaterRegions)
-			table.clear(sharedState.WaterParts)
-			return true
-		end
-
-		local function func23(arg, arg2, arg3, arg4)
-			local value20 = Region3.new(arg, arg2):ExpandToGrid(4)
-			local num39 = value20.CFrame.Position - value20.Size / 2
-			local num40 = value20.CFrame.Position + value20.Size / 2
-			local x = num39.X
-
-			while x < num40.X do
-				local num41 = math.min(x + num38, num40.X)
-				local y = num39.Y
-				local exitTo = nil
-
-				while true do
-					if not (y < num40.Y) then
-						exitTo = 1
-						break
-					else
-						local num42 = math.min(y + num38, num40.Y)
-						local z = num39.Z
-						local exitTo2 = nil
-
-						while true do
-							if not (z < num40.Z) then
-								exitTo2 = 1
-								break
-							else
-								if arg3 == num36 then
-									local num43 = math.min(z + num38, num40.Z)
-									local value21 = Region3.new(Vector3.new(x, y, z), Vector3.new(num41, num42, num43))
-									sharedState.WaterRegions[#sharedState.WaterRegions + 1] = value21
-									terrain:FillRegion(value21, 4, Enum.Material.Water)
-									arg4 = func21(arg4)
-									z = num43
-									continue
-								end
-
-								break
-							end
-						end
-
-						if exitTo2 == 1 then
-							y = num42
-							continue
-						end
-						break
-					end
-				end
-
-				if exitTo == 1 then
-					x = num41
-					continue
-				end
-				return arg4, false
-			end
-
-			return arg4, true
-		end
-
-		local function func24(arg)
-			num36 += 1
-			local value20 = num36
-
-			task.spawn(function()
-				if not func22(value20) or not arg then
-					return
-				end
-				local objectModel = workspace.Map.AlwaysHereTweenedObjects.Ocean.Object.ObjectModel
-				local vector = Vector3.new(0, configValues.WaterYOffset, 0)
-				local table16 = {}
-
-				for _, value21 in ipairs(objectModel:QueryDescendants("BasePart")) do
-					local table17 = sharedState.WaterPartStates[value21]
-
-					if not table17 then
-						if value21.Transparency == 1 then
-							continue
-						end
-						table17 = { value21.CanCollide, value21.Transparency }
-						sharedState.WaterPartStates[value21] = table17
-					end
-
-					if table17[2] ~= 1 then
-						table16[#table16 + 1] = { value21, table17[2], value21.Position - value21.Size / 2 + vector, value21.Position + value21.Size / 2 + vector }
-					end
-				end
-
-				for _, value21 in ipairs(table16) do
-					local value22 = value21[1]
-
-					if value22.Parent then
-						sharedState.WaterParts[#sharedState.WaterParts + 1] = { value22, value21[2] }
-						value22.Transparency = 1
-					end
-				end
-
-				local now2 = os.clock()
-
-				for _, value21 in ipairs(table16) do
-					if value20 ~= num36 then
-						return
-					end
-					local value22, value23 = func23(value21[3], value21[4], value20, now2)
-					if not value23 then
-						return
-					end
-					now2 = value22
-				end
-			end)
-		end
-
-		local table16 = {}
-
-		local function func25(arg, humanoid)
-			if table16.Humanoid ~= humanoid or not arg then
-				if table16.Connection then
-					table16.Connection:Disconnect()
-				end
-
-				if table16.Humanoid and table16.Humanoid.Parent and table16.Enabled ~= nil then
-					table16.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, table16.Enabled)
-				end
-
-				table.clear(table16)
-			end
-
-			if not arg or not humanoid then
-				return
-			end
-
-			if not table16.Humanoid then
-				table16.Humanoid = humanoid
-				table16.Enabled = humanoid:GetStateEnabled(Enum.HumanoidStateType.Swimming)
-
-				table16.Connection = humanoid.StateChanged:Connect(function(old, new)
-					if new == Enum.HumanoidStateType.Swimming and featureState.NonSwimmableWater and toggles.CustomWaterT.Value then
-						humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-					end
-				end)
-			end
-
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
-			local swimming = Enum.HumanoidStateType.Swimming
-
-			if humanoid:GetState() == swimming then
-				humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-			end
-		end
-
-		api.RestoreWaterSettings = function()
-			func24(false)
-			func25(false)
-
-			for k, waterPartState in pairs(sharedState.WaterPartStates) do
-				if k.Parent then
-					local value20 = waterPartState[2]
-					k.CanCollide = waterPartState[1]
-					k.Transparency = value20
-				end
-			end
-
-			table.clear(sharedState.WaterPartStates)
-
-			for k, waterSetting in pairs(sharedState.WaterSettings) do
-				terrain[k] = waterSetting
-			end
-		end
-
-		Graphics:AddDivider("Water")
-
-		Graphics:AddToggle("CustomWaterT", {
-			Text = "Realistic Water",
-			Default = false,
-			Callback = function(arg)
-				func24(arg)
-				local value20, value21, value22 = api.Char()
-				func25(arg and featureState.NonSwimmableWater, value22)
-			end,
-		}):AddColorPicker("CustomWaterP", {
-			Text = "Water Color",
-			Default = sharedState.WaterSettings.WaterColor,
-			Callback = function(waterColor)
-				terrain.WaterColor = waterColor
-			end,
-		})
-
-		local value20 = Graphics:AddDependencyBox()
-		value20:SetupDependencies({ { toggles.CustomWaterT, true } })
-
-		value20:AddToggle("NonSwimmableWater", {
-			Text = "Non-Swimmable Water",
-			Tooltip = "Makes your character fall through Terrain water instead of swimming",
-			Callback = function(nonSwimmableWater)
-				featureState.NonSwimmableWater = nonSwimmableWater
-				local value21, value22, value23 = api.Char()
-				func25(nonSwimmableWater and toggles.CustomWaterT.Value, value23)
-			end,
-		})
-
-		value20:AddSlider("WaterWaveSize", {
-			Text = "Wave Size",
-			Default = math.round(sharedState.WaterSettings.WaterWaveSize * 100) / 100,
-			Min = 0,
-			Max = 1,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(waterWaveSize)
-				terrain.WaterWaveSize = waterWaveSize
-			end,
-		})
-
-		value20:AddSlider("WaterWaveSpeed", {
-			Text = "Wave Speed",
-			Default = math.round(sharedState.WaterSettings.WaterWaveSpeed * 10) / 10,
-			Min = 0,
-			Max = 100,
-			Rounding = 1,
-			Compact = true,
-			Callback = function(waterWaveSpeed)
-				terrain.WaterWaveSpeed = waterWaveSpeed
-			end,
-		})
-
-		value20:AddSlider("WaterTransparency", {
-			Text = "Transparency",
-			Default = math.round(sharedState.WaterSettings.WaterTransparency * 100) / 100,
-			Min = 0,
-			Max = 1,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(waterTransparency)
-				terrain.WaterTransparency = waterTransparency
-			end,
-		})
-
-		value20:AddSlider("WaterReflectance", {
-			Text = "Reflectance",
-			Default = math.round(sharedState.WaterSettings.WaterReflectance * 100) / 100,
-			Min = 0,
-			Max = 1,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(waterReflectance)
-				terrain.WaterReflectance = waterReflectance
-			end,
-		})
-
-		localPlayer.CharacterAdded:Connect(function(character)
-			if unloaded or not featureState.NonSwimmableWater or not toggles.CustomWaterT.Value then
-				return
-			end
-			local humanoid = character:WaitForChild("Humanoid", 5)
-
-			if humanoid then
-				func25(true, humanoid)
-			end
-		end)
-
-		Graphics:AddDivider("Shaders")
-
-		local table17 = {
-			Lighting = {
-				Ambient = Lighting.Ambient,
-				Brightness = Lighting.Brightness,
-				ColorShift_Bottom = Lighting.ColorShift_Bottom,
-				ColorShift_Top = Lighting.ColorShift_Top,
-				ExposureCompensation = Lighting.ExposureCompensation,
-				FogColor = Lighting.FogColor,
-				FogEnd = Lighting.FogEnd,
-				FogStart = Lighting.FogStart,
-				OutdoorAmbient = Lighting.OutdoorAmbient,
-				ShadowSoftness = Lighting.ShadowSoftness,
-			},
-			Settings = {
-				Brightness = 2.14,
-				Exposure = 0.24,
-				BloomIntensity = 0.1,
-				Saturation = 0.05,
-				TintColor = Color3.fromRGB(255, 224, 219),
-			},
-			Effects = {},
-		}
-
-		local function func26()
-			for _, child in ipairs(Lighting:GetChildren()) do
-				if child:GetAttribute("RSC") then
-					child:Destroy()
-				end
-			end
-
-			table.clear(table17.Effects)
-		end
-
-		Graphics:AddToggle("ShadersT", {
-			Text = "Shaders",
-			Default = false,
-			Callback = function(shaders)
-				if shaders and toggles.LunexEnabled and toggles.LunexEnabled.Value then
-					toggles.LunexEnabled:SetValue(false)
-				end
-				featureState.Shaders = shaders
-				func26()
-
-				if shaders then
-					local settings_ = table17.Settings
-
-					for k in pairs(table17.Lighting) do
-						table17.Lighting[k] = Lighting[k]
-					end
-
-					Lighting.Brightness = settings_.Brightness
-					Lighting.ColorShift_Bottom = Color3.fromRGB(11, 0, 20)
-					Lighting.ColorShift_Top = Color3.fromRGB(240, 127, 14)
-					Lighting.OutdoorAmbient = Color3.fromRGB(34, 0, 49)
-					Lighting.FogColor = Color3.fromRGB(94, 76, 106)
-					Lighting.FogEnd = 1000
-					Lighting.FogStart = 0
-					Lighting.ExposureCompensation = settings_.Exposure
-					Lighting.ShadowSoftness = 0
-					Lighting.Ambient = Color3.fromRGB(59, 33, 27)
-
-					for _, value21 in ipairs({
-						{ "BloomEffect", { Intensity = settings_.BloomIntensity, Threshold = 0, Size = 100 } },
-						{ "BlurEffect", { Size = 2 } },
-						{ "ColorCorrectionEffect", { Saturation = settings_.Saturation, TintColor = settings_.TintColor } },
-						{ "SunRaysEffect", { Intensity = 0.05 } },
-					}) do
-						local instance = Instance.new(value21[1])
-						instance.Name = "RSC"
-						instance:SetAttribute("RSC", true)
-
-						for k, value22 in pairs(value21[2]) do
-							instance[k] = value22
-						end
-
-						instance.Parent = Lighting
-						table17.Effects[value21[1]] = instance
-					end
-				else
-					for k, value21 in pairs(table17.Lighting) do
-						Lighting[k] = value21
-					end
-				end
-			end,
-		}):AddColorPicker("ShaderTintColor", {
-			Default = table17.Settings.TintColor,
-			Title = "Tint Color",
-			Callback = function(tintColor)
-				table17.Settings.TintColor = tintColor
-				local colorCorrectionEffect = table17.Effects.ColorCorrectionEffect
-
-				if colorCorrectionEffect and colorCorrectionEffect.Parent then
-					colorCorrectionEffect.TintColor = tintColor
-				end
-			end,
-		})
-
-		local value21 = Graphics:AddDependencyBox()
-		value21:SetupDependencies({ { toggles.ShadersT, true } })
-
-		value21:AddSlider("ShaderBrightness", {
-			Text = "Brightness",
-			Default = table17.Settings.Brightness,
-			Min = 0,
-			Max = 5,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(brightness)
-				table17.Settings.Brightness = brightness
-
-				if featureState.Shaders then
-					Lighting.Brightness = brightness
-				end
-			end,
-		})
-
-		value21:AddSlider("ShaderExposure", {
-			Text = "Exposure",
-			Default = table17.Settings.Exposure,
-			Min = -3,
-			Max = 3,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(exposure)
-				table17.Settings.Exposure = exposure
-
-				if featureState.Shaders then
-					Lighting.ExposureCompensation = exposure
-				end
-			end,
-		})
-
-		value21:AddSlider("ShaderBloomIntensity", {
-			Text = "Bloom Intensity",
-			Default = table17.Settings.BloomIntensity,
-			Min = 0,
-			Max = 3,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(bloomIntensity)
-				table17.Settings.BloomIntensity = bloomIntensity
-				local bloomEffect = table17.Effects.BloomEffect
-
-				if bloomEffect and bloomEffect.Parent then
-					bloomEffect.Intensity = bloomIntensity
-				end
-			end,
-		})
-
-		value21:AddSlider("ShaderSaturation", {
-			Text = "Saturation",
-			Default = table17.Settings.Saturation,
-			Min = -1,
-			Max = 1,
-			Rounding = 2,
-			Compact = true,
-			Callback = function(saturation)
-				table17.Settings.Saturation = saturation
-				local colorCorrectionEffect = table17.Effects.ColorCorrectionEffect
-
-				if colorCorrectionEffect and colorCorrectionEffect.Parent then
-					colorCorrectionEffect.Saturation = saturation
-				end
-			end,
-		})
-
-		value21:AddDivider("Presets")
-
-
-		local function applyShaderValues()
-			local settings_ = table17.Settings
-
-			Lighting.Brightness = settings_.Brightness
-			Lighting.ExposureCompensation = settings_.Exposure
-
-			local bloomEffect = table17.Effects.BloomEffect
-
-			if bloomEffect and bloomEffect.Parent then
-				bloomEffect.Intensity = settings_.BloomIntensity
-			end
-
-			local colorCorrectionEffect = table17.Effects.ColorCorrectionEffect
-
-			if colorCorrectionEffect and colorCorrectionEffect.Parent then
-				colorCorrectionEffect.Saturation = settings_.Saturation
-				colorCorrectionEffect.TintColor = settings_.TintColor
-			end
-		end
-
-		local function setShaderPreset(preset)
-			table17.Settings.Brightness = preset.Brightness
-			table17.Settings.Exposure = preset.Exposure
-			table17.Settings.BloomIntensity = preset.BloomIntensity
-			table17.Settings.Saturation = preset.Saturation
-			table17.Settings.TintColor = preset.TintColor
-
-			if options.ShaderBrightness then
-				options.ShaderBrightness:SetValue(preset.Brightness)
-			end
-
-			if options.ShaderExposure then
-				options.ShaderExposure:SetValue(preset.Exposure)
-			end
-
-			if options.ShaderBloomIntensity then
-				options.ShaderBloomIntensity:SetValue(preset.BloomIntensity)
-			end
-
-			if options.ShaderSaturation then
-				options.ShaderSaturation:SetValue(preset.Saturation)
-			end
-
-			if options.ShaderTintColor then
-				options.ShaderTintColor:SetValue(preset.TintColor)
-			end
-
-			if featureState.Shaders then
-				applyShaderValues()
-			end
-		end
-
-		local function refreshShaderPresets()
-			local names = {}
-
-			if listfiles and isfolder and isfolder("Resonance/VisualPresets") then
-				for _, filePath in listfiles("Resonance/VisualPresets") do
-					local fileName = filePath:match("([^/\\]+)%.json$")
-
-					if fileName then
-						names[#names + 1] = fileName
-					end
-				end
-			end
-
-			table.sort(names)
-
-			if options.ShaderSavedPreset then
-				options.ShaderSavedPreset:SetValues(names)
-			end
-
-			return names
-		end
-
-		value21:AddLabel("CurrentShaderPreset", { Text = "Current Preset: <b>Custom</b>", DoesWrap = true })
-
-		value21:AddInput("ShaderPresetName", {
-			Text = "Preset Name",
-			ClearTextOnFocus = false,
-			Callback = function() end,
-		})
-
-		value21:AddDropdown("ShaderSavedPreset", {
-			Values = {},
-			Default = nil,
-			Multi = false,
-			AllowNull = true,
-			Searchable = true,
-			Text = "Saved Preset",
-			Callback = function() end,
-		})
-
-		value21:AddButton({
-			Text = "Save Current",
-			Icon = "settings",
-			Func = function()
-				local presetName = options.ShaderPresetName and options.ShaderPresetName.Value or ""
-
-				if presetName == "" then
-					return notify("Enter a preset name first!")
-				end
-
-				if not (writefile and makefolder and isfolder) then
-					return notify("Your executor does not support filesystem presets.")
-				end
-
-				local settings_ = table17.Settings
-				local ok = pcall(function()
-					if not isfolder("Resonance") then
-						makefolder("Resonance")
-					end
-
-					if not isfolder("Resonance/VisualPresets") then
-						makefolder("Resonance/VisualPresets")
-					end
-
-					writefile("Resonance/VisualPresets/" .. presetName .. ".json", HttpService:JSONEncode({
-						Brightness = settings_.Brightness,
-						Exposure = settings_.Exposure,
-						BloomIntensity = settings_.BloomIntensity,
-						Saturation = settings_.Saturation,
-						Tint = { settings_.TintColor.R, settings_.TintColor.G, settings_.TintColor.B },
-						Skybox = configValues.SkyboxImage,
-					}))
-				end)
-
-				if ok then
-					refreshShaderPresets()
-				end
-
-				notify(ok and ("Preset saved: " .. presetName) or "Couldn't write the preset file.")
-			end,
-		})
-
-		value21:AddButton({
-			Text = "Load",
-			Icon = "settings-2",
-			Func = function()
-				local presetName = (options.ShaderSavedPreset and options.ShaderSavedPreset.Value) or (options.ShaderPresetName and options.ShaderPresetName.Value) or ""
-
-				if presetName == "" then
-					return notify("Select or enter a preset name first!")
-				end
-
-				if not (readfile and isfile) then
-					return notify("Your executor does not support filesystem presets.")
-				end
-
-				local path = "Resonance/VisualPresets/" .. presetName .. ".json"
-
-				if not isfile(path) then
-					return notify("Preset not found: " .. presetName)
-				end
-
-				local ok, result = pcall(function()
-					return HttpService:JSONDecode(readfile(path))
-				end)
-
-				if not ok or type(result) ~= "table" then
-					return notify("Couldn't read the preset file.")
-				end
-
-				local tintColor = Color3.new(1, 1, 1)
-
-				if type(result.Tint) == "table" then
-					tintColor = Color3.new(result.Tint[1] or 1, result.Tint[2] or 1, result.Tint[3] or 1)
-				end
-
-				setShaderPreset({
-					Brightness = tonumber(result.Brightness) or 2.14,
-					Exposure = tonumber(result.Exposure) or 0.24,
-					BloomIntensity = tonumber(result.BloomIntensity) or 0.1,
-					Saturation = tonumber(result.Saturation) or 0.05,
-					TintColor = tintColor,
-				})
-
-				if type(result.Skybox) == "string" and result.Skybox ~= "" then
-					configValues.SkyboxImage = result.Skybox
-				end
-
-				if uiLib.Labels.CurrentShaderPreset then
-					local currentLabel = uiLib.Labels.CurrentShaderPreset
-					local setText = currentLabel.SetText
-					setText(currentLabel, ("Current Preset: <b>%*</b>"):format(presetName))
-				end
-
-				notify("Preset loaded: " .. presetName)
-			end,
-		})
-
-		value21:AddButton({
-			Text = "Delete",
-			Func = function()
-				local presetName = (options.ShaderSavedPreset and options.ShaderSavedPreset.Value) or (options.ShaderPresetName and options.ShaderPresetName.Value) or ""
-
-				if presetName == "" then
-					return notify("Select or enter a preset name first!")
-				end
-
-				if not (isfile and delfile) then
-					return notify("Your executor does not support filesystem presets.")
-				end
-
-				local path = "Resonance/VisualPresets/" .. presetName .. ".json"
-
-				if not isfile(path) then
-					return notify("Preset not found: " .. presetName)
-				end
-
-				local ok = pcall(delfile, path)
-
-				if ok then
-					refreshShaderPresets()
-				end
-
-				notify(ok and ("Preset deleted: " .. presetName) or "Couldn't delete the preset file.")
-			end,
-		})
-
-		value21:AddButton({
-			Text = "Refresh",
-			Icon = "refresh-cw",
-			Func = function()
-				refreshShaderPresets()
-				notify("Shader presets refreshed.")
-			end,
-		})
-
-		Graphics:AddDivider("Particles")
-		local particleSettings = sharedState.ParticleSettings
-
-		local function func27(arg, arg2)
-			particleSettings[arg] = arg2
-
-			if particleSettings.Enabled then
-				api.UpdateParticles(arg)
-			end
-		end
-
-		Graphics:AddToggle("ParticlesT", { Text = "Particles", Default = false, Callback = api.SetParticlesEnabled }):AddColorPicker("ParticlesCo", {
-			Default = particleSettings.Color,
-			Title = "Color",
-			Callback = function(arg)
-				func27("Color", arg)
-			end,
-		})
-
-		local value22 = Graphics:AddDependencyBox()
-		value22:SetupDependencies({ { toggles.ParticlesT, true } })
-
-		value22:AddDropdown("ParticlesDropdown", {
-			Values = { "Circles", "Snowflakes", "Resonance", "Custom" },
-			ValueImages = {
-				["Circles"] = "circle",
-				["Snowflakes"] = "snowflake",
-				["Resonance"] = "sparkles",
-				["Custom"] = "wand-sparkles",
-			},
-			Multi = false,
-			Default = "Circles",
-			Searchable = true,
-			Text = "Texture",
-			Callback = function(arg)
-				if arg == "Resonance" then
-					func27("Texture", "rbxassetid://79685990879972")
-				elseif arg == "Snowflakes" then
-					func27("Texture", "rbxassetid://14443362047")
-				elseif arg == "Circles" then
-					func27("Texture", "rbxassetid://242109931")
-				elseif arg == "Custom" and configValues.CustomParticle then
-					func27("Texture", configValues.CustomParticle)
-				end
-			end,
-		})
-
-		local value23 = value22:AddDependencyBox()
-		value23:SetupDependencies({ { options.ParticlesDropdown, "Custom" } })
-
-		value23:AddInput("customParticleBoxInput", {
-			Text = "Custom Image ID/Link",
-			ClearTextOnFocus = false,
-			Callback = function(arg)
-				api.ResolveAssetInput(arg, "ParticleTexture", "image", function(customParticle)
-					configValues.CustomParticle = customParticle
-
-					if options.ParticlesDropdown.Value == "Custom" then
-						func27("Texture", customParticle or "rbxassetid://242109931")
-					end
-				end)
-			end,
-		})
-
-		value22:AddSlider("PDensity", {
-			Text = "Density (Count)",
-			Default = particleSettings.Count,
-			Min = 100,
-			Max = 5000,
-			Compact = true,
-			Callback = function(arg)
-				func27("Count", arg)
-			end,
-		})
-
-		value22:AddSlider("PSize", {
-			Text = "Size",
-			Default = particleSettings.ParticleSize,
-			Min = 0.1,
-			Max = 5,
-			Rounding = 1,
-			Compact = true,
-			Callback = function(arg)
-				func27("ParticleSize", arg)
-			end,
-		})
-
-		value22:AddSlider("PMaxSp", {
-			Text = "Max Speed",
-			Default = particleSettings.SpeedMax,
-			Min = 0,
-			Max = 10,
-			Rounding = 1,
-			Compact = true,
-			Callback = function(arg)
-				func27("SpeedMax", arg)
-			end,
-		})
-
-		value22:AddSlider("PBoxSize", {
-			Text = "Box Size",
-			Default = particleSettings.BoxSize,
-			Min = 50,
-			Max = 2000,
-			Compact = true,
-			Callback = function(arg)
-				func27("BoxSize", arg)
-			end,
-		})
-
-		Graphics:AddDivider("Boost FPS")
-		Graphics:AddToggle("BoostFPS", { Text = "Boost FPS", Default = false, Callback = api.SetBoostFPS })
-
-		Graphics:AddDropdown("BoostFPSOptions", {
-			Text = "Disable",
-			Values = { "Materials", "Textures", "Reflections", "Shadows" },
-			ValueImages = {
-				["Materials"] = "layers",
-				["Textures"] = "image",
-				["Reflections"] = "sun",
-				["Shadows"] = "moon",
-			},
-			Default = { "Materials", "Textures", "Reflections", "Shadows" },
-			Multi = true,
-			AllowNull = true,
-			Callback = api.SetBoostFPSOptions,
-		})
-
-
-	end
-
-	do
 	    local _A = Color3.fromRGB
 	    local lxLighting = Lighting
 	    local lxTerrain = terrain
@@ -45953,26 +45109,57 @@ Escape Timer: %*]]
 	    end
 	    local lunexBox = tabPages.Visual:AddRightTabbox('Lunex Shaders', 'sparkles')
 	    local lunexTab = lunexBox:AddTab('Shaders', 'sparkles')
+	    local lunexActivePreset = nil
+	    local lunexPresetToggles = {}
+	    local lunexUpdating = false
+
 	    local function lunexNotifyError(err)
 	        notify('Lunex shader error: ' .. tostring(err))
 	    end
+
+	    local function lunexSetToggleStates(activePreset)
+	        lunexUpdating = true
+	        for presetName, toggle in pairs(lunexPresetToggles) do
+	            toggle:SetValue(presetName == activePreset)
+	        end
+	        if toggles.LunexEnabled then
+	            toggles.LunexEnabled:SetValue(activePreset ~= nil)
+	        end
+	        lunexUpdating = false
+	        lunexActivePreset = activePreset
+	    end
+
+	    local function lunexApplyPreset(presetName)
+	        local ok, err = pcall(lxApplyShader, presetName)
+	        if not ok then
+	            lunexNotifyError(err)
+	            return false
+	        end
+	        lunexUpdating = true
+	        if options.LunexPreset then
+	            options.LunexPreset:SetValue(presetName)
+	        end
+	        lunexUpdating = false
+	        lunexSetToggleStates(presetName)
+	        return true
+	    end
+
 	    lunexTab:AddToggle('LunexEnabled', {
 	        Text = 'Enable Lunex shaders',
 	        Default = false,
 	        Callback = function(enabled)
-	            if unloaded then
+	            if lunexUpdating or unloaded then
 	                return
 	            end
 	            if not enabled then
+	                lunexSetToggleStates(nil)
 	                lxResetShader()
 	                return
 	            end
-	            local ok, err = pcall(lxApplyShader, options.LunexPreset.Value or 'Cyberpunk')
-	            if not ok then
-	                lunexNotifyError(err)
-	                if toggles.LunexEnabled then
-	                    toggles.LunexEnabled:SetValue(false)
-	                end
+	            local presetName = options.LunexPreset.Value or 'Cyberpunk'
+	            if not lunexApplyPreset(presetName) then
+	                lunexSetToggleStates(nil)
+	                lxResetShader()
 	            end
 	        end,
 	    })
@@ -45983,15 +45170,41 @@ Escape Timer: %*]]
 	        Multi = false,
 	        Searchable = true,
 	        Callback = function(presetName)
-	            if not toggles.LunexEnabled or not toggles.LunexEnabled.Value or unloaded then
+	            if lunexUpdating or unloaded then
 	                return
 	            end
-	            local ok, err = pcall(lxApplyShader, presetName)
-	            if not ok then
-	                lunexNotifyError(err)
+	            if not toggles.LunexEnabled or not toggles.LunexEnabled.Value then
+	                return
+	            end
+	            if not lunexApplyPreset(presetName) then
+	                lunexSetToggleStates(lunexActivePreset)
 	            end
 	        end,
 	    })
+	    lunexTab:AddDivider('Presets')
+	    for index, presetName in ipairs(ShaderPresetNames) do
+	        local presetName = presetName
+	        local toggle = lunexTab:AddToggle('LunexShader' .. index, {
+	            Text = presetName,
+	            Default = false,
+	            Callback = function(enabled)
+	                if lunexUpdating or unloaded then
+	                    return
+	                end
+	                if not enabled then
+	                    if lunexActivePreset == presetName then
+	                        lunexSetToggleStates(nil)
+	                        lxResetShader()
+	                    end
+	                    return
+	                end
+	                if not lunexApplyPreset(presetName) then
+	                    lunexSetToggleStates(lunexActivePreset)
+	                end
+	            end,
+	        })
+	        lunexPresetToggles[presetName] = toggle
+	    end
 	    lunexTab:AddButton({
 	        Text = 'Apply preset',
 	        Icon = 'settings-2',
@@ -45999,26 +45212,867 @@ Escape Timer: %*]]
 	            if unloaded then
 	                return
 	            end
-	            local ok, err = pcall(lxApplyShader, options.LunexPreset.Value or 'Cyberpunk')
-	            if not ok then
-	                lunexNotifyError(err)
-	            elseif toggles.LunexEnabled and not toggles.LunexEnabled.Value then
-	                toggles.LunexEnabled:SetValue(true)
+	            if not lunexApplyPreset(options.LunexPreset.Value or 'Cyberpunk') then
+	                lunexSetToggleStates(lunexActivePreset)
 	            end
 	        end,
 	    })
 	    lunexTab:AddButton({
 	        Text = 'Reset (restore original)',
 	        Func = function()
-	            if toggles.LunexEnabled and toggles.LunexEnabled.Value then
-	                toggles.LunexEnabled:SetValue(false)
-	            else
-	                lxResetShader()
-	            end
+	            lunexSetToggleStates(nil)
+	            lxResetShader()
 	        end,
 	    })
-	    api.ApplyLunexShader = lxApplyShader
-	    api.ResetLunexShader = lxResetShader
+	    api.ApplyLunexShader = lunexApplyPreset
+	    api.ResetLunexShader = function()
+	        lunexSetToggleStates(nil)
+	        lxResetShader()
+	    end
+	end
+
+	do
+		local Graphics = tabPages.Visual:AddRightGroupbox("Graphics", "file-image")
+		local num36 = 0
+		local num37 = 0.004
+		local num38 = 128
+
+		local function func21(arg)
+			if os.clock() - arg < num37 then
+				return arg
+			end
+			RunService.Heartbeat:Wait()
+			return os.clock()
+		end
+
+		local function func22(arg)
+			local now2 = os.clock()
+
+			for i = #sharedState.WaterParts, 1, -1 do
+				if arg ~= num36 then
+					return false
+				end
+				local value20 = sharedState.WaterParts[i]
+				local value21 = value20[1]
+				local transparency = value20[2]
+
+				if value21 and value21.Parent then
+					local value = toggles.WaterWalk and toggles.WaterWalk.Value
+
+					if value and transparency ~= 1 then
+						transparency = 0.5
+					end
+
+					value21.Transparency = transparency
+
+					if not value and sharedState.WaterPartStates[value21] then
+						value21.CanCollide = sharedState.WaterPartStates[value21][1]
+						sharedState.WaterPartStates[value21] = nil
+					end
+				end
+
+				sharedState.WaterParts[i] = nil
+				now2 = func21(now2)
+			end
+
+			for i = #sharedState.WaterRegions, 1, -1 do
+				if arg ~= num36 then
+					return false
+				end
+				terrain:FillRegion(sharedState.WaterRegions[i], 4, Enum.Material.Air)
+				sharedState.WaterRegions[i] = nil
+				now2 = func21(now2)
+			end
+
+			table.clear(sharedState.WaterRegions)
+			table.clear(sharedState.WaterParts)
+			return true
+		end
+
+		local function func23(arg, arg2, arg3, arg4)
+			local value20 = Region3.new(arg, arg2):ExpandToGrid(4)
+			local num39 = value20.CFrame.Position - value20.Size / 2
+			local num40 = value20.CFrame.Position + value20.Size / 2
+			local x = num39.X
+
+			while x < num40.X do
+				local num41 = math.min(x + num38, num40.X)
+				local y = num39.Y
+				local exitTo = nil
+
+				while true do
+					if not (y < num40.Y) then
+						exitTo = 1
+						break
+					else
+						local num42 = math.min(y + num38, num40.Y)
+						local z = num39.Z
+						local exitTo2 = nil
+
+						while true do
+							if not (z < num40.Z) then
+								exitTo2 = 1
+								break
+							else
+								if arg3 == num36 then
+									local num43 = math.min(z + num38, num40.Z)
+									local value21 = Region3.new(Vector3.new(x, y, z), Vector3.new(num41, num42, num43))
+									sharedState.WaterRegions[#sharedState.WaterRegions + 1] = value21
+									terrain:FillRegion(value21, 4, Enum.Material.Water)
+									arg4 = func21(arg4)
+									z = num43
+									continue
+								end
+
+								break
+							end
+						end
+
+						if exitTo2 == 1 then
+							y = num42
+							continue
+						end
+						break
+					end
+				end
+
+				if exitTo == 1 then
+					x = num41
+					continue
+				end
+				return arg4, false
+			end
+
+			return arg4, true
+		end
+
+		local function func24(arg)
+			num36 += 1
+			local value20 = num36
+
+			task.spawn(function()
+				if not func22(value20) or not arg then
+					return
+				end
+				local objectModel = workspace.Map.AlwaysHereTweenedObjects.Ocean.Object.ObjectModel
+				local vector = Vector3.new(0, configValues.WaterYOffset, 0)
+				local table16 = {}
+
+				for _, value21 in ipairs(objectModel:QueryDescendants("BasePart")) do
+					local table17 = sharedState.WaterPartStates[value21]
+
+					if not table17 then
+						if value21.Transparency == 1 then
+							continue
+						end
+						table17 = { value21.CanCollide, value21.Transparency }
+						sharedState.WaterPartStates[value21] = table17
+					end
+
+					if table17[2] ~= 1 then
+						table16[#table16 + 1] = { value21, table17[2], value21.Position - value21.Size / 2 + vector, value21.Position + value21.Size / 2 + vector }
+					end
+				end
+
+				for _, value21 in ipairs(table16) do
+					local value22 = value21[1]
+
+					if value22.Parent then
+						sharedState.WaterParts[#sharedState.WaterParts + 1] = { value22, value21[2] }
+						value22.Transparency = 1
+					end
+				end
+
+				local now2 = os.clock()
+
+				for _, value21 in ipairs(table16) do
+					if value20 ~= num36 then
+						return
+					end
+					local value22, value23 = func23(value21[3], value21[4], value20, now2)
+					if not value23 then
+						return
+					end
+					now2 = value22
+				end
+			end)
+		end
+
+		local table16 = {}
+
+		local function func25(arg, humanoid)
+			if table16.Humanoid ~= humanoid or not arg then
+				if table16.Connection then
+					table16.Connection:Disconnect()
+				end
+
+				if table16.Humanoid and table16.Humanoid.Parent and table16.Enabled ~= nil then
+					table16.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, table16.Enabled)
+				end
+
+				table.clear(table16)
+			end
+
+			if not arg or not humanoid then
+				return
+			end
+
+			if not table16.Humanoid then
+				table16.Humanoid = humanoid
+				table16.Enabled = humanoid:GetStateEnabled(Enum.HumanoidStateType.Swimming)
+
+				table16.Connection = humanoid.StateChanged:Connect(function(old, new)
+					if new == Enum.HumanoidStateType.Swimming and featureState.NonSwimmableWater and toggles.CustomWaterT.Value then
+						humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+					end
+				end)
+			end
+
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+			local swimming = Enum.HumanoidStateType.Swimming
+
+			if humanoid:GetState() == swimming then
+				humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+			end
+		end
+
+		api.RestoreWaterSettings = function()
+			func24(false)
+			func25(false)
+
+			for k, waterPartState in pairs(sharedState.WaterPartStates) do
+				if k.Parent then
+					local value20 = waterPartState[2]
+					k.CanCollide = waterPartState[1]
+					k.Transparency = value20
+				end
+			end
+
+			table.clear(sharedState.WaterPartStates)
+
+			for k, waterSetting in pairs(sharedState.WaterSettings) do
+				terrain[k] = waterSetting
+			end
+		end
+
+		Graphics:AddDivider("Water")
+
+		Graphics:AddToggle("CustomWaterT", {
+			Text = "Realistic Water",
+			Default = false,
+			Callback = function(arg)
+				func24(arg)
+				local value20, value21, value22 = api.Char()
+				func25(arg and featureState.NonSwimmableWater, value22)
+			end,
+		}):AddColorPicker("CustomWaterP", {
+			Text = "Water Color",
+			Default = sharedState.WaterSettings.WaterColor,
+			Callback = function(waterColor)
+				terrain.WaterColor = waterColor
+			end,
+		})
+
+		local value20 = Graphics:AddDependencyBox()
+		value20:SetupDependencies({ { toggles.CustomWaterT, true } })
+
+		value20:AddToggle("NonSwimmableWater", {
+			Text = "Non-Swimmable Water",
+			Tooltip = "Makes your character fall through Terrain water instead of swimming",
+			Callback = function(nonSwimmableWater)
+				featureState.NonSwimmableWater = nonSwimmableWater
+				local value21, value22, value23 = api.Char()
+				func25(nonSwimmableWater and toggles.CustomWaterT.Value, value23)
+			end,
+		})
+
+		value20:AddSlider("WaterWaveSize", {
+			Text = "Wave Size",
+			Default = math.round(sharedState.WaterSettings.WaterWaveSize * 100) / 100,
+			Min = 0,
+			Max = 1,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(waterWaveSize)
+				terrain.WaterWaveSize = waterWaveSize
+			end,
+		})
+
+		value20:AddSlider("WaterWaveSpeed", {
+			Text = "Wave Speed",
+			Default = math.round(sharedState.WaterSettings.WaterWaveSpeed * 10) / 10,
+			Min = 0,
+			Max = 100,
+			Rounding = 1,
+			Compact = true,
+			Callback = function(waterWaveSpeed)
+				terrain.WaterWaveSpeed = waterWaveSpeed
+			end,
+		})
+
+		value20:AddSlider("WaterTransparency", {
+			Text = "Transparency",
+			Default = math.round(sharedState.WaterSettings.WaterTransparency * 100) / 100,
+			Min = 0,
+			Max = 1,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(waterTransparency)
+				terrain.WaterTransparency = waterTransparency
+			end,
+		})
+
+		value20:AddSlider("WaterReflectance", {
+			Text = "Reflectance",
+			Default = math.round(sharedState.WaterSettings.WaterReflectance * 100) / 100,
+			Min = 0,
+			Max = 1,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(waterReflectance)
+				terrain.WaterReflectance = waterReflectance
+			end,
+		})
+
+		localPlayer.CharacterAdded:Connect(function(character)
+			if unloaded or not featureState.NonSwimmableWater or not toggles.CustomWaterT.Value then
+				return
+			end
+			local humanoid = character:WaitForChild("Humanoid", 5)
+
+			if humanoid then
+				func25(true, humanoid)
+			end
+		end)
+
+		Graphics:AddDivider("Shaders")
+
+		local table17 = {
+			Lighting = {
+				Ambient = Lighting.Ambient,
+				Brightness = Lighting.Brightness,
+				ColorShift_Bottom = Lighting.ColorShift_Bottom,
+				ColorShift_Top = Lighting.ColorShift_Top,
+				ExposureCompensation = Lighting.ExposureCompensation,
+				FogColor = Lighting.FogColor,
+				FogEnd = Lighting.FogEnd,
+				FogStart = Lighting.FogStart,
+				OutdoorAmbient = Lighting.OutdoorAmbient,
+				ShadowSoftness = Lighting.ShadowSoftness,
+			},
+			Settings = {
+				Brightness = 2.14,
+				Exposure = 0.24,
+				BloomIntensity = 0.1,
+				Saturation = 0.05,
+				TintColor = Color3.fromRGB(255, 224, 219),
+			},
+			Effects = {},
+		}
+
+		local function func26()
+			for _, child in ipairs(Lighting:GetChildren()) do
+				if child:GetAttribute("RSC") then
+					child:Destroy()
+				end
+			end
+
+			table.clear(table17.Effects)
+		end
+
+		Graphics:AddToggle("ShadersT", {
+			Text = "Shaders",
+			Default = false,
+			Callback = function(shaders)
+				if shaders and toggles.LunexEnabled and toggles.LunexEnabled.Value then
+					toggles.LunexEnabled:SetValue(false)
+				end
+				featureState.Shaders = shaders
+				func26()
+
+				if shaders then
+					local settings_ = table17.Settings
+
+					for k in pairs(table17.Lighting) do
+						table17.Lighting[k] = Lighting[k]
+					end
+
+					Lighting.Brightness = settings_.Brightness
+					Lighting.ColorShift_Bottom = Color3.fromRGB(11, 0, 20)
+					Lighting.ColorShift_Top = Color3.fromRGB(240, 127, 14)
+					Lighting.OutdoorAmbient = Color3.fromRGB(34, 0, 49)
+					Lighting.FogColor = Color3.fromRGB(94, 76, 106)
+					Lighting.FogEnd = 1000
+					Lighting.FogStart = 0
+					Lighting.ExposureCompensation = settings_.Exposure
+					Lighting.ShadowSoftness = 0
+					Lighting.Ambient = Color3.fromRGB(59, 33, 27)
+
+					for _, value21 in ipairs({
+						{ "BloomEffect", { Intensity = settings_.BloomIntensity, Threshold = 0, Size = 100 } },
+						{ "BlurEffect", { Size = 2 } },
+						{ "ColorCorrectionEffect", { Saturation = settings_.Saturation, TintColor = settings_.TintColor } },
+						{ "SunRaysEffect", { Intensity = 0.05 } },
+					}) do
+						local instance = Instance.new(value21[1])
+						instance.Name = "RSC"
+						instance:SetAttribute("RSC", true)
+
+						for k, value22 in pairs(value21[2]) do
+							instance[k] = value22
+						end
+
+						instance.Parent = Lighting
+						table17.Effects[value21[1]] = instance
+					end
+				else
+					for k, value21 in pairs(table17.Lighting) do
+						Lighting[k] = value21
+					end
+				end
+			end,
+		}):AddColorPicker("ShaderTintColor", {
+			Default = table17.Settings.TintColor,
+			Title = "Tint Color",
+			Callback = function(tintColor)
+				table17.Settings.TintColor = tintColor
+				local colorCorrectionEffect = table17.Effects.ColorCorrectionEffect
+
+				if colorCorrectionEffect and colorCorrectionEffect.Parent then
+					colorCorrectionEffect.TintColor = tintColor
+				end
+			end,
+		})
+
+		local value21 = Graphics:AddDependencyBox()
+		value21:SetupDependencies({ { toggles.ShadersT, true } })
+
+		value21:AddSlider("ShaderBrightness", {
+			Text = "Brightness",
+			Default = table17.Settings.Brightness,
+			Min = 0,
+			Max = 5,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(brightness)
+				table17.Settings.Brightness = brightness
+
+				if featureState.Shaders then
+					Lighting.Brightness = brightness
+				end
+			end,
+		})
+
+		value21:AddSlider("ShaderExposure", {
+			Text = "Exposure",
+			Default = table17.Settings.Exposure,
+			Min = -3,
+			Max = 3,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(exposure)
+				table17.Settings.Exposure = exposure
+
+				if featureState.Shaders then
+					Lighting.ExposureCompensation = exposure
+				end
+			end,
+		})
+
+		value21:AddSlider("ShaderBloomIntensity", {
+			Text = "Bloom Intensity",
+			Default = table17.Settings.BloomIntensity,
+			Min = 0,
+			Max = 3,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(bloomIntensity)
+				table17.Settings.BloomIntensity = bloomIntensity
+				local bloomEffect = table17.Effects.BloomEffect
+
+				if bloomEffect and bloomEffect.Parent then
+					bloomEffect.Intensity = bloomIntensity
+				end
+			end,
+		})
+
+		value21:AddSlider("ShaderSaturation", {
+			Text = "Saturation",
+			Default = table17.Settings.Saturation,
+			Min = -1,
+			Max = 1,
+			Rounding = 2,
+			Compact = true,
+			Callback = function(saturation)
+				table17.Settings.Saturation = saturation
+				local colorCorrectionEffect = table17.Effects.ColorCorrectionEffect
+
+				if colorCorrectionEffect and colorCorrectionEffect.Parent then
+					colorCorrectionEffect.Saturation = saturation
+				end
+			end,
+		})
+
+		value21:AddDivider("Presets")
+
+
+		local function applyShaderValues()
+			local settings_ = table17.Settings
+
+			Lighting.Brightness = settings_.Brightness
+			Lighting.ExposureCompensation = settings_.Exposure
+
+			local bloomEffect = table17.Effects.BloomEffect
+
+			if bloomEffect and bloomEffect.Parent then
+				bloomEffect.Intensity = settings_.BloomIntensity
+			end
+
+			local colorCorrectionEffect = table17.Effects.ColorCorrectionEffect
+
+			if colorCorrectionEffect and colorCorrectionEffect.Parent then
+				colorCorrectionEffect.Saturation = settings_.Saturation
+				colorCorrectionEffect.TintColor = settings_.TintColor
+			end
+		end
+
+		local function setShaderPreset(preset)
+			table17.Settings.Brightness = preset.Brightness
+			table17.Settings.Exposure = preset.Exposure
+			table17.Settings.BloomIntensity = preset.BloomIntensity
+			table17.Settings.Saturation = preset.Saturation
+			table17.Settings.TintColor = preset.TintColor
+
+			if options.ShaderBrightness then
+				options.ShaderBrightness:SetValue(preset.Brightness)
+			end
+
+			if options.ShaderExposure then
+				options.ShaderExposure:SetValue(preset.Exposure)
+			end
+
+			if options.ShaderBloomIntensity then
+				options.ShaderBloomIntensity:SetValue(preset.BloomIntensity)
+			end
+
+			if options.ShaderSaturation then
+				options.ShaderSaturation:SetValue(preset.Saturation)
+			end
+
+			if options.ShaderTintColor then
+				options.ShaderTintColor:SetValue(preset.TintColor)
+			end
+
+			if featureState.Shaders then
+				applyShaderValues()
+			end
+		end
+
+		local function refreshShaderPresets()
+			local names = {}
+
+			if listfiles and isfolder and isfolder("Resonance/VisualPresets") then
+				for _, filePath in listfiles("Resonance/VisualPresets") do
+					local fileName = filePath:match("([^/\\]+)%.json$")
+
+					if fileName then
+						names[#names + 1] = fileName
+					end
+				end
+			end
+
+			table.sort(names)
+
+			if options.ShaderSavedPreset then
+				options.ShaderSavedPreset:SetValues(names)
+			end
+
+			return names
+		end
+
+		value21:AddLabel("CurrentShaderPreset", { Text = "Current Preset: <b>Custom</b>", DoesWrap = true })
+
+		value21:AddInput("ShaderPresetName", {
+			Text = "Preset Name",
+			ClearTextOnFocus = false,
+			Callback = function() end,
+		})
+
+		value21:AddDropdown("ShaderSavedPreset", {
+			Values = {},
+			Default = nil,
+			Multi = false,
+			AllowNull = true,
+			Searchable = true,
+			Text = "Saved Preset",
+			Callback = function() end,
+		})
+
+		value21:AddButton({
+			Text = "Save Current",
+			Icon = "settings",
+			Func = function()
+				local presetName = options.ShaderPresetName and options.ShaderPresetName.Value or ""
+
+				if presetName == "" then
+					return notify("Enter a preset name first!")
+				end
+
+				if not (writefile and makefolder and isfolder) then
+					return notify("Your executor does not support filesystem presets.")
+				end
+
+				local settings_ = table17.Settings
+				local ok = pcall(function()
+					if not isfolder("Resonance") then
+						makefolder("Resonance")
+					end
+
+					if not isfolder("Resonance/VisualPresets") then
+						makefolder("Resonance/VisualPresets")
+					end
+
+					writefile("Resonance/VisualPresets/" .. presetName .. ".json", HttpService:JSONEncode({
+						Brightness = settings_.Brightness,
+						Exposure = settings_.Exposure,
+						BloomIntensity = settings_.BloomIntensity,
+						Saturation = settings_.Saturation,
+						Tint = { settings_.TintColor.R, settings_.TintColor.G, settings_.TintColor.B },
+						Skybox = configValues.SkyboxImage,
+					}))
+				end)
+
+				if ok then
+					refreshShaderPresets()
+				end
+
+				notify(ok and ("Preset saved: " .. presetName) or "Couldn't write the preset file.")
+			end,
+		})
+
+		value21:AddButton({
+			Text = "Load",
+			Icon = "settings-2",
+			Func = function()
+				local presetName = (options.ShaderSavedPreset and options.ShaderSavedPreset.Value) or (options.ShaderPresetName and options.ShaderPresetName.Value) or ""
+
+				if presetName == "" then
+					return notify("Select or enter a preset name first!")
+				end
+
+				if not (readfile and isfile) then
+					return notify("Your executor does not support filesystem presets.")
+				end
+
+				local path = "Resonance/VisualPresets/" .. presetName .. ".json"
+
+				if not isfile(path) then
+					return notify("Preset not found: " .. presetName)
+				end
+
+				local ok, result = pcall(function()
+					return HttpService:JSONDecode(readfile(path))
+				end)
+
+				if not ok or type(result) ~= "table" then
+					return notify("Couldn't read the preset file.")
+				end
+
+				local tintColor = Color3.new(1, 1, 1)
+
+				if type(result.Tint) == "table" then
+					tintColor = Color3.new(result.Tint[1] or 1, result.Tint[2] or 1, result.Tint[3] or 1)
+				end
+
+				setShaderPreset({
+					Brightness = tonumber(result.Brightness) or 2.14,
+					Exposure = tonumber(result.Exposure) or 0.24,
+					BloomIntensity = tonumber(result.BloomIntensity) or 0.1,
+					Saturation = tonumber(result.Saturation) or 0.05,
+					TintColor = tintColor,
+				})
+
+				if type(result.Skybox) == "string" and result.Skybox ~= "" then
+					configValues.SkyboxImage = result.Skybox
+				end
+
+				if uiLib.Labels.CurrentShaderPreset then
+					local currentLabel = uiLib.Labels.CurrentShaderPreset
+					local setText = currentLabel.SetText
+					setText(currentLabel, ("Current Preset: <b>%*</b>"):format(presetName))
+				end
+
+				notify("Preset loaded: " .. presetName)
+			end,
+		})
+
+		value21:AddButton({
+			Text = "Delete",
+			Func = function()
+				local presetName = (options.ShaderSavedPreset and options.ShaderSavedPreset.Value) or (options.ShaderPresetName and options.ShaderPresetName.Value) or ""
+
+				if presetName == "" then
+					return notify("Select or enter a preset name first!")
+				end
+
+				if not (isfile and delfile) then
+					return notify("Your executor does not support filesystem presets.")
+				end
+
+				local path = "Resonance/VisualPresets/" .. presetName .. ".json"
+
+				if not isfile(path) then
+					return notify("Preset not found: " .. presetName)
+				end
+
+				local ok = pcall(delfile, path)
+
+				if ok then
+					refreshShaderPresets()
+				end
+
+				notify(ok and ("Preset deleted: " .. presetName) or "Couldn't delete the preset file.")
+			end,
+		})
+
+		value21:AddButton({
+			Text = "Refresh",
+			Icon = "refresh-cw",
+			Func = function()
+				refreshShaderPresets()
+				notify("Shader presets refreshed.")
+			end,
+		})
+
+		Graphics:AddDivider("Particles")
+		local particleSettings = sharedState.ParticleSettings
+
+		local function func27(arg, arg2)
+			particleSettings[arg] = arg2
+
+			if particleSettings.Enabled then
+				api.UpdateParticles(arg)
+			end
+		end
+
+		Graphics:AddToggle("ParticlesT", { Text = "Particles", Default = false, Callback = api.SetParticlesEnabled }):AddColorPicker("ParticlesCo", {
+			Default = particleSettings.Color,
+			Title = "Color",
+			Callback = function(arg)
+				func27("Color", arg)
+			end,
+		})
+
+		local value22 = Graphics:AddDependencyBox()
+		value22:SetupDependencies({ { toggles.ParticlesT, true } })
+
+		value22:AddDropdown("ParticlesDropdown", {
+			Values = { "Circles", "Snowflakes", "Resonance", "Custom" },
+			ValueImages = {
+				["Circles"] = "circle",
+				["Snowflakes"] = "snowflake",
+				["Resonance"] = "sparkles",
+				["Custom"] = "wand-sparkles",
+			},
+			Multi = false,
+			Default = "Circles",
+			Searchable = true,
+			Text = "Texture",
+			Callback = function(arg)
+				if arg == "Resonance" then
+					func27("Texture", "rbxassetid://79685990879972")
+				elseif arg == "Snowflakes" then
+					func27("Texture", "rbxassetid://14443362047")
+				elseif arg == "Circles" then
+					func27("Texture", "rbxassetid://242109931")
+				elseif arg == "Custom" and configValues.CustomParticle then
+					func27("Texture", configValues.CustomParticle)
+				end
+			end,
+		})
+
+		local value23 = value22:AddDependencyBox()
+		value23:SetupDependencies({ { options.ParticlesDropdown, "Custom" } })
+
+		value23:AddInput("customParticleBoxInput", {
+			Text = "Custom Image ID/Link",
+			ClearTextOnFocus = false,
+			Callback = function(arg)
+				api.ResolveAssetInput(arg, "ParticleTexture", "image", function(customParticle)
+					configValues.CustomParticle = customParticle
+
+					if options.ParticlesDropdown.Value == "Custom" then
+						func27("Texture", customParticle or "rbxassetid://242109931")
+					end
+				end)
+			end,
+		})
+
+		value22:AddSlider("PDensity", {
+			Text = "Density (Count)",
+			Default = particleSettings.Count,
+			Min = 100,
+			Max = 5000,
+			Compact = true,
+			Callback = function(arg)
+				func27("Count", arg)
+			end,
+		})
+
+		value22:AddSlider("PSize", {
+			Text = "Size",
+			Default = particleSettings.ParticleSize,
+			Min = 0.1,
+			Max = 5,
+			Rounding = 1,
+			Compact = true,
+			Callback = function(arg)
+				func27("ParticleSize", arg)
+			end,
+		})
+
+		value22:AddSlider("PMaxSp", {
+			Text = "Max Speed",
+			Default = particleSettings.SpeedMax,
+			Min = 0,
+			Max = 10,
+			Rounding = 1,
+			Compact = true,
+			Callback = function(arg)
+				func27("SpeedMax", arg)
+			end,
+		})
+
+		value22:AddSlider("PBoxSize", {
+			Text = "Box Size",
+			Default = particleSettings.BoxSize,
+			Min = 50,
+			Max = 2000,
+			Compact = true,
+			Callback = function(arg)
+				func27("BoxSize", arg)
+			end,
+		})
+
+		Graphics:AddDivider("Boost FPS")
+		Graphics:AddToggle("BoostFPS", { Text = "Boost FPS", Default = false, Callback = api.SetBoostFPS })
+
+		Graphics:AddDropdown("BoostFPSOptions", {
+			Text = "Disable",
+			Values = { "Materials", "Textures", "Reflections", "Shadows" },
+			ValueImages = {
+				["Materials"] = "layers",
+				["Textures"] = "image",
+				["Reflections"] = "sun",
+				["Shadows"] = "moon",
+			},
+			Default = { "Materials", "Textures", "Reflections", "Shadows" },
+			Multi = true,
+			AllowNull = true,
+			Callback = api.SetBoostFPSOptions,
+		})
+
+
 	end
 
 	do
