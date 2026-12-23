@@ -16723,13 +16723,56 @@ local Language = { Enabled = false }
 local LanguageOriginals = setmetatable({}, { __mode = "k" })
 local LanguageLast = setmetatable({}, { __mode = "k" })
 local LanguageWatched = setmetatable({}, { __mode = "k" })
+local LanguageRootEvents = setmetatable({}, { __mode = "k" })
 local LanguageApplying = false
+local LanguageTextProperties = { "Text" }
+local LanguagePlaceholderProperties = { "PlaceholderText" }
+local LanguageNoProperties = {}
+local LanguagePatternBuckets = {}
+local LanguageGenericPatterns = {}
+local LanguageSuffixPatterns = {}
 
-local function LanguageTranslate(text)
-	if type(text) ~= "string" or text == "" then
+local function LanguageAddPattern(bucket, rule)
+	local rules = LanguagePatternBuckets[bucket]
+	if not rules then
+		rules = {}
+		LanguagePatternBuckets[bucket] = rules
+	end
+	rules[#rules + 1] = rule
+end
+
+for _, rule in ipairs(LanguagePatterns) do
+	local pattern = rule[1]
+	if pattern:sub(1, 1) ~= "^" then
+		LanguageSuffixPatterns[#LanguageSuffixPatterns + 1] = rule
+	else
+		local rest = pattern:sub(2)
+		local first = rest:sub(1, 1)
+		if first == "(" then
+			LanguageGenericPatterns[#LanguageGenericPatterns + 1] = rule
+		elseif first == "%" then
+			LanguageAddPattern(rest:sub(2, 2), rule)
+		else
+			LanguageAddPattern(first, rule)
+		end
+	end
+end
+
+local function LanguageTryRules(rules, text)
+	if not rules then
 		return text
 	end
-	if not Language.Enabled then
+	for _, rule in ipairs(rules) do
+		local result = text:gsub(rule[1], rule[2])
+		if result ~= text then
+			return result
+		end
+	end
+	return text
+end
+
+local function LanguageTranslate(text)
+	if type(text) ~= "string" or text == "" or not Language.Enabled then
 		return text
 	end
 	if text:find("\n", 1, true) then
@@ -16743,13 +16786,15 @@ local function LanguageTranslate(text)
 	if translated then
 		return translated
 	end
-	for _, rule in ipairs(LanguagePatterns) do
-		local result = text:gsub(rule[1], rule[2])
-		if result ~= text then
-			return result
-		end
+	translated = LanguageTryRules(LanguagePatternBuckets[text:sub(1, 1)], text)
+	if translated ~= text then
+		return translated
 	end
-	return text
+	translated = LanguageTryRules(LanguageGenericPatterns, text)
+	if translated ~= text then
+		return translated
+	end
+	return LanguageTryRules(LanguageSuffixPatterns, text)
 end
 
 local function LanguageProperties(instance)
@@ -16757,14 +16802,14 @@ local function LanguageProperties(instance)
 		return instance.ClassName
 	end)
 	if not ok then
-		return {}
+		return LanguageNoProperties
 	end
 	if className == "TextBox" then
-		return { "PlaceholderText" }
+		return LanguagePlaceholderProperties
 	elseif className == "TextLabel" or className == "TextButton" then
-		return { "Text" }
+		return LanguageTextProperties
 	end
-	return {}
+	return LanguageNoProperties
 end
 
 local function LanguageApplyProperty(instance, property)
@@ -16778,11 +16823,19 @@ local function LanguageApplyProperty(instance, property)
 		return
 	end
 	local originals = LanguageOriginals[instance]
+	local last = LanguageLast[instance]
+	local translated = LanguageTranslate(current)
+	if translated == current then
+		if originals and last and last[property] ~= nil and current ~= last[property] then
+			originals[property] = current
+			last[property] = current
+		end
+		return
+	end
 	if not originals then
 		originals = {}
 		LanguageOriginals[instance] = originals
 	end
-	local last = LanguageLast[instance]
 	if not last then
 		last = {}
 		LanguageLast[instance] = last
@@ -16790,17 +16843,12 @@ local function LanguageApplyProperty(instance, property)
 	if originals[property] == nil or (last[property] ~= nil and current ~= last[property]) then
 		originals[property] = current
 	end
-	local translated = LanguageTranslate(current)
-	if translated ~= current then
-		LanguageApplying = true
-		local success = pcall(function()
-			instance[property] = translated
-		end)
-		LanguageApplying = false
-		last[property] = success and translated or current
-	else
-		last[property] = current
-	end
+	LanguageApplying = true
+	local success = pcall(function()
+		instance[property] = translated
+	end)
+	LanguageApplying = false
+	last[property] = success and translated or current
 end
 
 local function LanguageWatch(instance)
@@ -16820,32 +16868,55 @@ local function LanguageWatch(instance)
 	end
 end
 
-local function LanguageScan(instance)
-	if not instance then
-		return
-	end
-	LanguageWatch(instance)
-	if Language.Enabled then
-		for _, property in ipairs(LanguageProperties(instance)) do
-			LanguageApplyProperty(instance, property)
+local function LanguageApplyTree(instance)
+	local stack = { instance }
+	while #stack > 0 do
+		local current = table.remove(stack)
+		if current then
+			LanguageWatch(current)
+			if Language.Enabled then
+				for _, property in ipairs(LanguageProperties(current)) do
+					LanguageApplyProperty(current, property)
+				end
+			end
+			local ok, children = pcall(current.GetChildren, current)
+			if ok and type(children) == "table" then
+				for _, child in ipairs(children) do
+					stack[#stack + 1] = child
+				end
+			end
 		end
-	end
-	local ok, children = pcall(instance.GetChildren, instance)
-	if not ok or type(children) ~= "table" then
-		return
-	end
-	for _, child in ipairs(children) do
-		LanguageScan(child)
 	end
 end
 
-local function LanguageRoots()
+local function LanguageWatchRoot(root)
+	if not root or LanguageRootEvents[root] then
+		return
+	end
+	LanguageRootEvents[root] = true
+	LanguageApplyTree(root)
+	local ok, signal = pcall(function()
+		return root.DescendantAdded
+	end)
+	if ok and signal then
+		signal:Connect(function(instance)
+			if Library.Unloaded then
+				return
+			end
+			LanguageApplyTree(instance)
+		end)
+	end
+end
+
+local function LanguageFindRoots()
 	local roots = { ScreenGui }
 	if Library.ActiveLoading and Library.ActiveLoading.ScreenGui then
 		table.insert(roots, Library.ActiveLoading.ScreenGui)
 	end
-	local hui = gethui and gethui() or CoreGui
-	if hui then
+	local ok, hui = pcall(function()
+		return gethui and gethui() or CoreGui
+	end)
+	if ok and hui then
 		for _, name in ipairs({ "RSC", "RSCCustomCrosshair", "Resonance", "ResonanceLoading", "ResonanceIntro" }) do
 			local root = hui:FindFirstChild(name)
 			if root then
@@ -16857,27 +16928,44 @@ local function LanguageRoots()
 end
 
 local function LanguageRefresh()
-	local seen = {}
-	for _, root in ipairs(LanguageRoots()) do
-		if root and not seen[root] then
-			seen[root] = true
-			LanguageScan(root)
+	local roots = {}
+	for root in pairs(LanguageRootEvents) do
+		roots[#roots + 1] = root
+	end
+	for _, root in ipairs(LanguageFindRoots()) do
+		if root and not LanguageRootEvents[root] then
+			LanguageWatchRoot(root)
 		end
+	end
+	for _, root in ipairs(roots) do
+		LanguageApplyTree(root)
 	end
 end
 
 local function LanguageRestore()
+	local screenEnabled = ScreenGui and ScreenGui.Enabled
+	if ScreenGui then
+		ScreenGui.Enabled = false
+	end
 	LanguageApplying = true
 	for instance, properties in pairs(LanguageOriginals) do
 		for property, value in pairs(properties) do
-			pcall(function()
-				instance[property] = value
+			local ok, current = pcall(function()
+				return instance[property]
 			end)
+			if ok and current ~= value then
+				pcall(function()
+					instance[property] = value
+				end)
+			end
 		end
 	end
 	LanguageApplying = false
 	LanguageOriginals = setmetatable({}, { __mode = "k" })
 	LanguageLast = setmetatable({}, { __mode = "k" })
+	if ScreenGui then
+		ScreenGui.Enabled = screenEnabled
+	end
 	if TooltipLabel and TooltipLabel.Visible then
 		pcall(UpdateTooltipSize, true)
 	end
@@ -16893,7 +16981,14 @@ function Library.SetLanguage(enabled)
 	end
 	Language.Enabled = enabled
 	if enabled then
+		local screenEnabled = ScreenGui and ScreenGui.Enabled
+		if ScreenGui then
+			ScreenGui.Enabled = false
+		end
 		LanguageRefresh()
+		if ScreenGui then
+			ScreenGui.Enabled = screenEnabled
+		end
 	else
 		LanguageRestore()
 	end
@@ -16905,7 +17000,9 @@ local LanguageOriginalNew = New
 New = function(ClassName: string, Properties: { [string]: any }): any
 	local instance = LanguageOriginalNew(ClassName, Properties)
 	LanguageWatch(instance)
-	if Language.Enabled then
+	if ClassName == "ScreenGui" then
+		LanguageWatchRoot(instance)
+	elseif Language.Enabled then
 		for _, property in ipairs(LanguageProperties(instance)) do
 			LanguageApplyProperty(instance, property)
 		end
@@ -16913,16 +17010,22 @@ New = function(ClassName: string, Properties: { [string]: any }): any
 	return instance
 end
 
-LanguageScan(ScreenGui)
-LanguageScan(TooltipLabel)
-task.spawn(function()
-	while not Library.Unloaded do
-		if Language.Enabled then
-			LanguageRefresh()
-		end
-		task.wait(0.5)
-	end
+for _, root in ipairs(LanguageFindRoots()) do
+	LanguageWatchRoot(root)
+end
+local okHui, hui = pcall(function()
+	return gethui and gethui() or CoreGui
 end)
+if okHui and hui then
+	hui.ChildAdded:Connect(function(child)
+		if Library.Unloaded or not child:IsA("ScreenGui") then
+			return
+		end
+		if child.Name == "RSC" or child.Name == "RSCCustomCrosshair" or child.Name == "Resonance" or child.Name == "ResonanceLoading" or child.Name == "ResonanceIntro" then
+			LanguageWatchRoot(child)
+		end
+	end)
+end
 
 getgenv().Library = Library
 return Library
