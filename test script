@@ -45155,24 +45155,10 @@ Escape Timer: %*]]
 	    end
 	    local lunexBox = tabPages.Visual:AddRightTabbox('Lunex Shaders', 'sparkles')
 	    local lunexTab = lunexBox:AddTab('Shaders', 'sparkles')
-	    local lunexActivePreset = nil
-	    local lunexPresetToggles = {}
 	    local lunexUpdating = false
 
 	    local function lunexNotifyError(err)
 	        notify('Lunex shader error: ' .. tostring(err))
-	    end
-
-	    local function lunexSetToggleStates(activePreset)
-	        lunexUpdating = true
-	        for presetName, toggle in pairs(lunexPresetToggles) do
-	            toggle:SetValue(presetName == activePreset)
-	        end
-	        if toggles.LunexEnabled then
-	            toggles.LunexEnabled:SetValue(activePreset ~= nil)
-	        end
-	        lunexUpdating = false
-	        lunexActivePreset = activePreset
 	    end
 
 	    local function lunexApplyPreset(presetName)
@@ -45186,7 +45172,6 @@ Escape Timer: %*]]
 	            options.LunexPreset:SetValue(presetName)
 	        end
 	        lunexUpdating = false
-	        lunexSetToggleStates(presetName)
 	        return true
 	    end
 
@@ -45198,14 +45183,12 @@ Escape Timer: %*]]
 	                return
 	            end
 	            if not enabled then
-	                lunexSetToggleStates(nil)
 	                lxResetShader()
 	                return
 	            end
 	            local presetName = options.LunexPreset.Value or 'Cyberpunk'
 	            if not lunexApplyPreset(presetName) then
-	                lunexSetToggleStates(nil)
-	                lxResetShader()
+	                toggles.LunexEnabled:SetValue(false)
 	            end
 	        end,
 	    })
@@ -45225,56 +45208,16 @@ Escape Timer: %*]]
 	                return
 	            end
 	            if not lunexApplyPreset(presetName) then
-	                lunexSetToggleStates(lunexActivePreset)
+	                lxResetShader()
+	                toggles.LunexEnabled:SetValue(false)
 	            end
-	        end,
-	    })
-	    lunexTab:AddDivider('Presets')
-	    for index, presetName in ipairs(ShaderPresetNames) do
-	        local presetName = presetName
-	        local toggle = lunexTab:AddToggle('LunexShader' .. index, {
-	            Text = presetName,
-	            Default = false,
-	            Callback = function(enabled)
-	                if lunexUpdating or unloaded then
-	                    return
-	                end
-	                if not enabled then
-	                    if lunexActivePreset == presetName then
-	                        lunexSetToggleStates(nil)
-	                        lxResetShader()
-	                    end
-	                    return
-	                end
-	                if not lunexApplyPreset(presetName) then
-	                    lunexSetToggleStates(lunexActivePreset)
-	                end
-	            end,
-	        })
-	        lunexPresetToggles[presetName] = toggle
-	    end
-	    lunexTab:AddButton({
-	        Text = 'Apply preset',
-	        Icon = 'settings-2',
-	        Func = function()
-	            if unloaded then
-	                return
-	            end
-	            if not lunexApplyPreset(options.LunexPreset.Value or 'Cyberpunk') then
-	                lunexSetToggleStates(lunexActivePreset)
-	            end
-	        end,
-	    })
-	    lunexTab:AddButton({
-	        Text = 'Reset (restore original)',
-	        Func = function()
-	            lunexSetToggleStates(nil)
-	            lxResetShader()
 	        end,
 	    })
 	    api.ApplyLunexShader = lunexApplyPreset
 	    api.ResetLunexShader = function()
-	        lunexSetToggleStates(nil)
+	        if toggles.LunexEnabled and toggles.LunexEnabled.Value then
+	            toggles.LunexEnabled:SetValue(false)
+	        end
 	        lxResetShader()
 	    end
 	end
