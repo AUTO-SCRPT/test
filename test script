@@ -33,7 +33,15 @@ local flag11 = false
 local remoteEvent = nil
 local parent = nil
 local tbl14 = {}
-local isHeld = LocalPlayer:FindFirstChild("IsHeld") or LocalPlayer:WaitForChild("IsHeld")
+local isHeld = LocalPlayer:FindFirstChild("IsHeld")
+if not isHeld then
+    isHeld = { Value = false }
+    LocalPlayer.ChildAdded:Connect(function(child)
+        if child.Name == "IsHeld" then
+            isHeld = child
+        end
+    end)
+end
 local train = nil
 task.spawn(function()
     local map = Workspace:WaitForChild("Map")
