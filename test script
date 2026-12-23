@@ -12017,6 +12017,7 @@ do
 
         local function fn21()
             local v22, v23, v24 = tbl12.Char()
+            if not v24 then return end
 
             if connection then
                 connection:Disconnect()
