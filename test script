@@ -6481,8 +6481,8 @@ tbl12.CreatePlayerDropdown = function(arg, arg2, arg3, arg4, arg5, arg6, arg7)
 end
 
 local Window = Library:CreateWindow({
-    Title = "ＦＴＡＰ 2.10 TEST",
-    Footer = "ＦＴＡＰ 2.10 TEST",
+    Title = "ＦＴＡＰ",
+    Footer = "ＦＴＡＰ",
     NotifySide = "Right",
     ShowCustomCursor = true,
     Center = true,
