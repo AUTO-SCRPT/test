@@ -1,4 +1,4 @@
---// INTRO 3D Black Hole | leak by @Scriptftap
+--// INTRO 3D Black Hole
 local TweenService = game:GetService("TweenService")
 local RunService   = game:GetService("RunService")
 local Players      = game:GetService("Players")
@@ -22,7 +22,7 @@ end
 
 --================ ROOT ================--
 local gui = new("ScreenGui", {
-    Name = "ScriptftapIntro", IgnoreGuiInset = true,
+    Name = "ResonanceIntro", IgnoreGuiInset = true,
     ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     DisplayOrder = 999999,
 }, getParent())
@@ -288,7 +288,7 @@ fade(cover, {BackgroundTransparency = 1}, 1.5)
 task.wait(1.5)
 
 -- печатная машинка
-local full = "leak by @Scriptftap"
+local full = "Resonance v2.10"
 for i = 1, #full do
     title.Text = string.sub(full, 1, i) .. (i < #full and "▌" or "")
     task.wait(0.07)
@@ -18108,8 +18108,8 @@ do
 							BlobFollowHipHeight = 0,
 							WatermarkUpdateSpeed = 1,
 							WatermarkSmoothing = 0.2,
-							StreamerScope = "only You",
-							StreamerNickname = "redacted",
+							StreamerScope = "Только вы",
+							StreamerNickname = "скрыто",
 							JerkOffStyle = "Default",
 							WaterWaveSize = 0.35,
 							WaterWaveSpeed = 18,
@@ -18150,7 +18150,7 @@ do
 							AutoServerHopTime = 30,
 							ServerHopMinPlayers = 0,
 							ServerHopMaxPlayers = Players.MaxPlayers,
-							ServerHopSort = "Closest Datacenter",
+							ServerHopSort = "Ближайший датацентр",
 							ServerHopRegion = "Automatic",
 						}
 
@@ -20004,7 +20004,7 @@ if value25 and featureState.InvisibleTeleportation and (arg.Name == "HumanoidRoo
 
 							local streamerScope = configValues.StreamerScope
 
-							if streamerScope == "only You" then
+							if streamerScope == "Только вы" then
 								return value24 == localPlayer
 							end
 
@@ -20027,7 +20027,7 @@ if value25 and featureState.InvisibleTeleportation and (arg.Name == "HumanoidRoo
 									streamerNameCount += 1
 									local streamerNick = configValues.StreamerNickname
 								if streamerNick == nil or streamerNick == "" then
-									streamerNick = "redacted"
+									streamerNick = "скрыто"
 								end
 								streamerName = streamerNick .. streamerNameCount
 									streamerNameCache[value24] = streamerName
@@ -31411,7 +31411,7 @@ end
 			local num36 = math.min(configValues.ServerHopMinPlayers, configValues.ServerHopMaxPlayers)
 			local text5
 
-			if configValues.ServerHopSort == "Highest Players" or num36 >= Players.MaxPlayers / 2 then
+			if configValues.ServerHopSort == "Больше игроков" or num36 >= Players.MaxPlayers / 2 then
 				text5 = "Desc"
 			else
 				text5 = "Asc"
@@ -31486,20 +31486,20 @@ end
 				return
 			end
 
-			if configValues.ServerHopSort == "Closest Datacenter" or configValues.ServerHopSort == "Lowest Ping" or configValues.ServerHopSort == "Random" then
+			if configValues.ServerHopSort == "Ближайший датацентр" or configValues.ServerHopSort == "Lowest Ping" or configValues.ServerHopSort == "Случайно" then
 				return arg[math.random(1, #arg)]
 			end
 
 			table.sort(arg, function(arg2, arg3)
 				local playing, playing2
 
-				if configValues.ServerHopSort == "Lowest Players" then
+				if configValues.ServerHopSort == "Меньше игроков" then
 					playing = arg2.Playing
 					playing2 = arg3.Playing
-				elseif configValues.ServerHopSort == "Highest Players" then
+				elseif configValues.ServerHopSort == "Больше игроков" then
 					playing = -arg2.Playing
 					playing2 = -arg3.Playing
-				elseif configValues.ServerHopSort == "Highest FPS" then
+				elseif configValues.ServerHopSort == "Выше FPS" then
 					playing = -(arg2.FPS or 0)
 					playing2 = -(arg3.FPS or 0)
 				else
@@ -35930,7 +35930,7 @@ Escape Timer: %*]]
 		end)
 
 		tabPages = {
-			Home = window:AddTab("<b>Home</b>", "house", "Overview, license and updates"),
+			Home = window:AddTab("<b>Главная</b>", "house", "Обзор, лицензия и обновления"),
 			Player = window:AddTab("<b>Player</b>", "person-standing", "Things you can apply to yourself"),
 			Combat = window:AddTab("<b>Combat</b>", "hand", "Grab/Line/Auras stuff"),
 			Invincibility = window:AddTab("<b>Invincibility</b>", "shield", "Defense"),
@@ -35946,7 +35946,7 @@ Escape Timer: %*]]
 		}
 
 	do
-		local Greetings = tabPages.Home:AddLeftGroupbox("Welcome Back", "chess-queen")
+		local Greetings = tabPages.Home:AddLeftGroupbox("С возвращением", "chess-queen")
 		Greetings:AddDivider()
 
 		local thumbnail = string.format("rbxthumb://type=AvatarBust&id=%d&w=180&h=180", localPlayer.UserId)
@@ -35990,23 +35990,23 @@ Escape Timer: %*]]
 		Greetings:AddDivider()
 
 		local hour = tonumber(os.date("%H")) or 12
-		local greeting = "night"
+		local greeting = "Доброй ночи"
 		if hour >= 5 and hour < 12 then
-			greeting = "morning"
+			greeting = "Доброе утро"
 		elseif hour >= 12 and hour < 17 then
-			greeting = "afternoon"
+			greeting = "Добрый день"
 		elseif hour >= 17 and hour < 21 then
-			greeting = "evening"
+			greeting = "Добрый вечер"
 		end
 		Greetings:AddLabel({ Text = "<b>Resonance v2.10</b>", DoesWrap = true, Size = 22 })
-		Greetings:AddLabel({ Text = ("Good %s, <b>%s</b>."):format(greeting, localPlayer.DisplayName), DoesWrap = true })
-		Greetings:AddLabel({ Text = "Made by geekedface aka wraith.dev (killonline)", DoesWrap = true })
+		Greetings:AddLabel({ Text = ("%s, <b>%s</b>!"):format(greeting, localPlayer.DisplayName), DoesWrap = true })
+		Greetings:AddLabel({ Text = "Автор: geekedface aka wraith.dev (killonline)", DoesWrap = true })
 
-		Greetings:AddDivider("Quick Access")
+		Greetings:AddDivider("Быстрый доступ")
 
 		Greetings:AddButton({
-			Text = "Visuals",
-			Tooltip = "Quickly jump to the Visuals tab",
+			Text = "Визуалы",
+			Tooltip = "Быстрый переход на вкладку Визуалы",
 			Half = "Left",
 			Func = function()
 				tabPages.Visual:Show()
@@ -36014,8 +36014,8 @@ Escape Timer: %*]]
 		})
 
 		Greetings:AddButton({
-			Text = "Settings",
-			Tooltip = "Quickly jump to the Settings tab",
+			Text = "Настройки",
+			Tooltip = "Быстрый переход на вкладку Настройки",
 			Half = "Right",
 			Func = function()
 				tabPages.Settings:Show()
@@ -36024,40 +36024,40 @@ Escape Timer: %*]]
 	end
 
 	do
-		local StreamerMode = tabPages.Home:AddLeftGroupbox("Streamer Mode", "venetian-mask")
+		local StreamerMode = tabPages.Home:AddLeftGroupbox("Режим стримера", "venetian-mask")
 
 		StreamerMode:AddToggle("StreamerMode", {
-			Text = "Disabled",
+			Text = "Выключено",
 			Default = false,
-			Tooltip = "Hides player names with generic replacements",
+			Tooltip = "Скрывает имена игроков с обобщёнными заменами",
 			Callback = function(streamerMode)
 				if toggles.StreamerMode and toggles.StreamerMode.SetText then
-					toggles.StreamerMode:SetText(streamerMode and "Enabled" or "Disabled")
+					toggles.StreamerMode:SetText(streamerMode and "Включено" or "Выключено")
 				end
 			end,
 		})
 
 		StreamerMode:AddDropdown("StreamerScope", {
-			Values = { "only You", "Everyone" },
+			Values = { "Только вы", "Все" },
 			ValueImages = {
-				["only You"] = "user",
-				["Everyone"] = "users",
+				["Только вы"] = "user",
+				["Все"] = "users",
 			},
-			Default = "only You",
+			Default = "Только вы",
 			Multi = false,
-			Text = "Affects",
+			Text = "Затронуть",
 			Callback = function(streamerScope)
 				configValues.StreamerScope = streamerScope
 			end,
 		})
 
 		StreamerMode:AddInput("StreamerNickname", {
-			Default = "redacted",
+			Default = "скрыто",
 			Numeric = false,
 			Finished = true,
-			Placeholder = "redacted",
-			Text = "Nickname",
-			Tooltip = "What player names get replaced with",
+			Placeholder = "скрыто",
+			Text = "Ник",
+			Tooltip = "На что заменяются имена игроков",
 			Callback = function(streamerNickname)
 				configValues.StreamerNickname = streamerNickname
 			end,
@@ -36065,45 +36065,45 @@ Escape Timer: %*]]
 	end
 
 		do
-			local Changelog = tabPages.Home:AddLeftGroupbox("Changelog", "scroll-text")
+			local Changelog = tabPages.Home:AddLeftGroupbox("Список изменений", "scroll-text")
 
 			Changelog:AddLabel({ Text = [[<b>Resonance v2.10</b>
-• Toys Aura
-• Anti-Lag Exploit
-• Reanimation for Anti Grab
-• Allow sitting
-• Pause Gucci
-• Fix All button
-• Void Platform teleport
-• Invisible Teleportation [Network]
-• Limb rotation copying
-• Body/limb damping settings
-• Reset timer/flag limits
+• Аура игрушек
+• Эксплойт Anti-Lag
+• Реанимация для Anti Grab
+• Разрешить сидеть
+• Пауза Gucci
+• Исправление всех кнопок
+• Телепорт на Void Platform
+• Невидимый телепорт [Network]
+• Копирование поворота конечностей
+• Настройки демпфирования тела и конечностей
+• Сброс таймера и лимитов флагов
 • Sticky ESP
-• Custom presets/JSON sharing
-• Watermark content
-• UI animation/sidebar style
+• Пользовательские пресеты и обмен JSON
+• Содержимое водяного знака
+• Анимация UI и стиль сайдбара
 
-<b>Fixed</b>
-• Overlapping parts in Anti Network Ownership
-• Auto-Clicker targets freezing
-• Anti-kick restricting its own flag
-• Disable Void retoggling
+<b>Исправлено</b>
+• Пересекающиеся части в Anti Network Ownership
+• Замерзание целей Auto-Clicker
+• Anti-kick ограничивал собственный флаг
+• Повторное включение Void
 
-<b>Removed</b>
-• Home tab Changelog nesting
-• Control Character with walking/jumping/crouching animations
-• Auto-Clicker targets
-• Pseudo-Anti-Lag skybox
-• Built-in shader presets
-• Anti-Lag skyboxes]], DoesWrap = true, Size = 16 })
+<b>Удалено</b>
+• Вложенность списка изменений во вкладке Home
+• Управление персонажем с анимациями ходьбы, прыжков и приседаний
+• Цели Auto-Clicker
+• Псевдо-Anti-Lag skybox
+• Встроенные пресеты шейдеров
+• Небо Anti-Lag]], DoesWrap = true, Size = 16 })
 		end
 
 		do
-			local Overview = tabPages.Home:AddRightTabbox("Overview", "chart-no-axes-combined")
-			local SessionTab = Overview:AddTab("Session", "clock")
-			local LicenseTab = Overview:AddTab("License", "key-square")
-			local UsageTab = Overview:AddTab("Usage", "chart-column")
+			local Overview = tabPages.Home:AddRightTabbox("Обзор", "chart-no-axes-combined")
+			local SessionTab = Overview:AddTab("Сессия", "clock")
+			local LicenseTab = Overview:AddTab("Лицензия", "key-square")
+			local UsageTab = Overview:AddTab("Использование", "chart-column")
 
 			local cardHolder = Instance.new("Frame")
 			cardHolder.Name = "GameCardHolder"
@@ -36124,27 +36124,27 @@ Escape Timer: %*]]
 			cardCorners.Parent = cardImage
 
 			SessionTab:AddLabel("GameNameLabel", { Text = "<b>Fling Things and People</b>", DoesWrap = true, Size = 16 })
-			SessionTab:AddLabel("BuildLabel", { Text = "Build: <b>v2.10</b>", DoesWrap = true })
-			SessionTab:AddDivider("This Session")
-			SessionTab:AddLabel("CurrentTime", { Text = "Local time: 00:00", DoesWrap = true })
-			SessionTab:AddLabel("SpentTime", { Text = "Session time: 0m 0s", DoesWrap = true })
-			SessionTab:AddLabel("ServerPlayers", { Text = "Server players: 0/0", DoesWrap = true })
-			SessionTab:AddLabel("TogglesCurrentlyOn", { Text = "Enabled toggles: 0", DoesWrap = true })
-			SessionTab:AddLabel("LabelHi", { Text = "Kicked players: 0", DoesWrap = true })
+			SessionTab:AddLabel("BuildLabel", { Text = "Сборка: <b>v2.10</b>", DoesWrap = true })
+			SessionTab:AddDivider("Эта сессия")
+			SessionTab:AddLabel("CurrentTime", { Text = "Местное время: 00:00", DoesWrap = true })
+			SessionTab:AddLabel("SpentTime", { Text = "Время сессии: 0м 0с", DoesWrap = true })
+			SessionTab:AddLabel("ServerPlayers", { Text = "Игроков на сервере: 0/0", DoesWrap = true })
+			SessionTab:AddLabel("TogglesCurrentlyOn", { Text = "Включённых переключателей: 0", DoesWrap = true })
+			SessionTab:AddLabel("LabelHi", { Text = "Кикнутых игроков: 0", DoesWrap = true })
 
-			LicenseTab:AddLabel({ Text = ("Licensed to: <b>%s</b>"):format(localPlayer.DisplayName), DoesWrap = true })
-			LicenseTab:AddLabel({ Text = ("User ID: <b>%d</b>"):format(localPlayer.UserId), DoesWrap = true })
-			LicenseTab:AddDivider("License")
-			LicenseTab:AddLabel({ Text = "Status: <b>Active</b>", DoesWrap = true })
-			LicenseTab:AddLabel({ Text = "Script: <b>Resonance</b>", DoesWrap = true })
-			LicenseTab:AddLabel({ Text = "Build: <b>v2.10</b>", DoesWrap = true })
+			LicenseTab:AddLabel({ Text = ("Лицензия выдана: <b>%s</b>"):format(localPlayer.DisplayName), DoesWrap = true })
+			LicenseTab:AddLabel({ Text = ("ID пользователя: <b>%d</b>"):format(localPlayer.UserId), DoesWrap = true })
+			LicenseTab:AddDivider("Лицензия")
+			LicenseTab:AddLabel({ Text = "Статус: <b>Активна</b>", DoesWrap = true })
+			LicenseTab:AddLabel({ Text = "Скрипт: <b>Resonance</b>", DoesWrap = true })
+			LicenseTab:AddLabel({ Text = "Сборка: <b>v2.10</b>", DoesWrap = true })
 
-			UsageTab:AddDivider("This Session")
-			UsageTab:AddLabel({ Text = ("Started at: <b>%s</b>"):format(os.date("%H:%M")), DoesWrap = true })
-			UsageTab:AddLabel("ServerHopsCount", { Text = "Server hops: <b>0</b>", DoesWrap = true })
-			UsageTab:AddDivider("Script")
-			UsageTab:AddLabel({ Text = "Build: <b>v2.10</b>", DoesWrap = true })
-			UsageTab:AddLabel({ Text = "Interface: <b>Resonance UI</b>", DoesWrap = true })
+			UsageTab:AddDivider("Эта сессия")
+			UsageTab:AddLabel({ Text = ("Начало в: <b>%s</b>"):format(os.date("%H:%M")), DoesWrap = true })
+			UsageTab:AddLabel("ServerHopsCount", { Text = "Переходов на сервер: <b>0</b>", DoesWrap = true })
+			UsageTab:AddDivider("Скрипт")
+			UsageTab:AddLabel({ Text = "Сборка: <b>v2.10</b>", DoesWrap = true })
+			UsageTab:AddLabel({ Text = "Интерфейс: <b>Resonance UI</b>", DoesWrap = true })
 		end
 
 		api.UpdateEnabledToggleCount = function()
@@ -36159,7 +36159,7 @@ Escape Timer: %*]]
 			if uiLib.Labels.TogglesCurrentlyOn then
 				local togglesCurrentlyOn = uiLib.Labels.TogglesCurrentlyOn
 				local setText = togglesCurrentlyOn.SetText
-				local text5 = ("Enabled toggles: <b>%*</b>"):format(num36)
+				local text5 = ("Включённых переключателей: <b>%*</b>"):format(num36)
 				setText(togglesCurrentlyOn, text5)
 			end
 		end
@@ -36182,7 +36182,7 @@ Escape Timer: %*]]
 				if value25 ~= value22 then
 					local currentTime = uiLib.Labels.CurrentTime
 					local setText = currentTime.SetText
-					local text5 = ("Local time: <b>%*</b>"):format(value25)
+					local text5 = ("Местное время: <b>%*</b>"):format(value25)
 					setText(currentTime, text5)
 					value22 = value25
 				end
@@ -36190,7 +36190,7 @@ Escape Timer: %*]]
 				if blackHoles ~= value23 then
 					local labelHi = uiLib.Labels.LabelHi
 					local setText = labelHi.SetText
-					local text5 = ("Kicked players: <b>%*</b>"):format(blackHoles)
+					local text5 = ("Кикнутых игроков: <b>%*</b>"):format(blackHoles)
 					setText(labelHi, text5)
 					value23 = blackHoles
 				end
@@ -36198,7 +36198,7 @@ Escape Timer: %*]]
 				if num36 ~= value24 then
 					local spentTime = uiLib.Labels.SpentTime
 					local setText = spentTime.SetText
-					local text5 = ("Session time: <b>%dm %ds</b>"):format(num36 // 60, num36 % 60)
+					local text5 = ("Время сессии: <b>%dм %ds</b>"):format(num36 // 60, num36 % 60)
 					setText(spentTime, text5)
 					value24 = num36
 				end
@@ -36208,7 +36208,7 @@ Escape Timer: %*]]
 				if serverPlayers ~= value38 and uiLib.Labels.ServerPlayers then
 					local serverPlayersLabel = uiLib.Labels.ServerPlayers
 					local setText = serverPlayersLabel.SetText
-					setText(serverPlayersLabel, ("Server players: <b>%*</b>"):format(serverPlayers))
+					setText(serverPlayersLabel, ("Игроков на сервере: <b>%*</b>"):format(serverPlayers))
 					value38 = serverPlayers
 				end
 
@@ -36217,19 +36217,19 @@ Escape Timer: %*]]
 				if serverHops ~= value39 and uiLib.Labels.ServerHopsCount then
 					local serverHopsLabel = uiLib.Labels.ServerHopsCount
 					local setText = serverHopsLabel.SetText
-					setText(serverHopsLabel, ("Server hops: <b>%d</b>"):format(serverHops))
+					setText(serverHopsLabel, ("Переходов на сервер: <b>%d</b>"):format(serverHops))
 					value39 = serverHops
 				end
 			end
 		end)
 
 		do
-			local Script = tabPages.Home:AddRightTabbox("Server", "server")
-			local ServerActions = Script:AddTab("Actions", "mouse-pointer-click")
-			local ServerHopTab = Script:AddTab("Server-hop", "server")
+			local Script = tabPages.Home:AddRightTabbox("Сервер", "server")
+			local ServerActions = Script:AddTab("Действия", "mouse-pointer-click")
+			local ServerHopTab = Script:AddTab("Смена сервера", "server")
 
 					ServerActions:AddButton({
-				Text = "Unload Script",
+				Text = "Выгрузить скрипт",
 						Icon = "log-out",
 				Func = function()
 					uiLib:Unload()
@@ -36238,7 +36238,7 @@ Escape Timer: %*]]
 			})
 
 			ServerActions:AddButton({
-				Text = "Rejoin",
+				Text = "Переподключиться",
 						Icon = "rotate-ccw",
 				Func = function()
 					api.Rejoin(featureState.RejoinWithAntiLag ~= false, featureState.RejoinWithScript)
@@ -36247,7 +36247,7 @@ Escape Timer: %*]]
 			})
 
 			sharedState.ServerHop.Button = ServerActions:AddButton({
-				Text = "Server-hop",
+				Text = "Смена сервера",
 						Icon = "server",
 				Func = function()
 					if sharedState.ServerHop.Busy or sharedState.ServerHop.Pending or sharedState.ServerHop.Retrying then
@@ -36260,19 +36260,19 @@ Escape Timer: %*]]
 				DoubleClick = true,
 			})
 
-			ServerActions:AddDivider("Options")
+			ServerActions:AddDivider("Настройки")
 
 			ServerActions:AddToggle("AutoRj", {
-				Text = "Auto Rejoin",
-				Tooltip = "Rejoins immediately as soon as you get kicked",
+				Text = "Автопереподключение",
+				Tooltip = "Мгновенно переподключается после кика",
 				Callback = function(autoRejoin)
 					featureState.AutoRejoin = autoRejoin
 				end,
 			})
 
 			ServerActions:AddToggle("RejoinWithAntiLag", {
-				Text = "Join with Anti-Lag",
-				Tooltip = "Queues anti-lag on next teleport (server-hop or rejoin)",
+				Text = "Подключиться с Anti-Lag",
+				Tooltip = "Ставит anti-lag на следующее телепортирование (смена сервера или переподключение)",
 				Default = true,
 				Callback = function(rejoinWithAntiLag)
 					featureState.RejoinWithAntiLag = rejoinWithAntiLag
@@ -36280,8 +36280,8 @@ Escape Timer: %*]]
 			})
 
 			ServerActions:AddToggle("RejoinWithScript", {
-				Text = "Join with script",
-				Tooltip = "Executes the script for you after teleporting (server-hop or rejoin)",
+				Text = "Подключиться со скриптом",
+				Tooltip = "Выполняет скрипт после телепорта (смена сервера или переподключение)",
 				Callback = function(rejoinWithScript)
 					if not reloadPath and rejoinWithScript then
 						featureState.RejoinWithScript = false
@@ -36290,7 +36290,7 @@ Escape Timer: %*]]
 							toggles.RejoinWithScript:SetValue(false)
 						end)
 
-						notify("Local reload is unavailable: this executor must support readfile and writefile")
+						notify("Локальная перезагрузка недоступна: executor должен поддерживать readfile и writefile")
 						return
 					end
 
@@ -36303,8 +36303,8 @@ Escape Timer: %*]]
 				Default = 1,
 				Multi = false,
 				Searchable = true,
-				Text = "Preferred Region",
-				Tooltip = "Chooses the closest datacenter inside the selected continent; Automatic chooses the closest continent first",
+				Text = "Предпочитаемый регион",
+				Tooltip = "Выбирает ближайший датацентр внутри выбранного континента; Automatic сначала выбирает ближайший континент",
 				Callback = function(serverHopRegion)
 					configValues.ServerHopRegion = serverHopRegion
 				end,
@@ -36312,29 +36312,29 @@ Escape Timer: %*]]
 
 			ServerHopTab:AddDropdown("ServerHopSort", {
 				Values = {
-					"Closest Datacenter",
-					"Lowest Players",
-					"Highest Players",
-					"Highest FPS",
-					"Random",
+					"Ближайший датацентр",
+					"Меньше игроков",
+					"Больше игроков",
+					"Выше FPS",
+					"Случайно",
 				},
 			ValueImages = {
-				["Closest Datacenter"] = "locate-fixed",
-				["Lowest Players"] = "users-round",
-				["Highest Players"] = "users",
-				["Highest FPS"] = "gauge",
-				["Random"] = "sparkles",
+				["Ближайший датацентр"] = "locate-fixed",
+				["Меньше игроков"] = "users-round",
+				["Больше игроков"] = "users",
+				["Выше FPS"] = "gauge",
+				["Случайно"] = "sparkles",
 			},
 				Default = 1,
 				Multi = false,
-				Text = "Selection",
+				Text = "Выбор",
 				Callback = function(serverHopSort)
 					configValues.ServerHopSort = serverHopSort
 				end,
 			})
 
 			ServerHopTab:AddSlider("ServerHopMinPlayers", {
-				Text = "Minimum Players",
+				Text = "Минимум игроков",
 				Default = 0,
 				Min = 0,
 				Max = Players.MaxPlayers,
@@ -36346,7 +36346,7 @@ Escape Timer: %*]]
 			})
 
 			ServerHopTab:AddSlider("ServerHopMaxPlayers", {
-				Text = "Maximum Players",
+				Text = "Максимум игроков",
 				Default = Players.MaxPlayers,
 				Min = 0,
 				Max = Players.MaxPlayers,
@@ -36357,15 +36357,15 @@ Escape Timer: %*]]
 				end,
 			})
 
-			ServerHopTab:AddDivider("Server-Hop Timer")
+			ServerHopTab:AddDivider("Таймер смены сервера")
 
 			ServerHopTab:AddSlider("AutoServerHopTime", {
-				Text = "Server-hop after",
+				Text = "Смена сервера через",
 				Default = 30,
 				Min = 1,
 				Max = 360,
 				Rounding = 0,
-				Suffix = " seconds",
+				Suffix = " сек.",
 				Compact = true,
 				Callback = function(autoServerHopTime)
 					configValues.AutoServerHopTime = autoServerHopTime
@@ -36377,8 +36377,8 @@ Escape Timer: %*]]
 			})
 
 			ServerHopTab:AddToggle("AutoServerHop", {
-				Text = "Auto Server-Hop",
-				Tooltip = "Automatically server-hops after the selected time",
+				Text = "Авто-смена сервера",
+				Tooltip = "Автоматически меняет сервер после выбранного времени",
 				Callback = function(autoServerHop)
 					featureState.AutoServerHop = autoServerHop
 					api.ScheduleAutoServerHop()
