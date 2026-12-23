@@ -257,6 +257,29 @@ local PacketInterval = 1
 local PacketText = "tanpopo"
 
 local tbl12 = {}
+
+tbl12.GetRuntimeGate = function(arg)
+    local v24 = tbl7.RuntimeGates[arg]
+    if v24 then
+        return v24
+    end
+    local bindableEvent = Instance.new("BindableEvent")
+    tbl7.RuntimeGates[arg] = bindableEvent
+    return bindableEvent
+end
+
+tbl12.WaitForRuntimeToggle = function(arg)
+    if tbl8[arg] then
+        return true
+    end
+    local v24 = tbl12.GetRuntimeGate(arg)
+
+    repeat
+        v24.Event:Wait()
+    until flag11 or tbl8[arg]
+
+    return not flag11
+end
 local charCache = setmetatable({}, { __mode = "k" })
 
 local function GetHRH(char)
@@ -2629,409 +2652,6 @@ task.spawn(function()
     end
 end)
 
-do
-    local obj = setmetatable({}, { __mode = "k" })
-
-    local function fn21()
-        return tbl8.ImmunityAntiGrab or tbl8.ImmunityAntiExplosion
-    end
-
-    local function fn22(arg, arg2)
-        local tbl16 = obj[arg]
-
-        if not tbl16 or tbl16.Root ~= arg2 then
-            tbl16 = { Root = arg2, CFrame = arg2.CFrame }
-            obj[arg] = tbl16
-        end
-
-        return tbl16
-    end
-
-    local function fn23(arg)
-        local root = arg.Root
-        local cFrame2 = arg.CFrame
-        local restoring = arg.Restoring
-
-        if not restoring then
-            restoring = not (root and root.Parent and cFrame2)
-        end
-
-        if restoring then
-            return
-        end
-        arg.Restoring = true
-        arg.OwnGrab = true
-
-        task.spawn(function()
-            pcall(function()
-                if tbl12.SNO(root, 0.4) then
-                    for i = 1, 3 do
-                        if root.Parent then
-                            root.CFrame = cFrame2
-                            tbl12.ResetVelocity(root)
-                            RunService.Heartbeat:Wait()
-                            continue
-                        end
-
-                        break
-                    end
-
-                    tbl12.RNO(root)
-                end
-            end)
-
-            arg.Restoring = false
-        end)
-    end
-
-    task.spawn(function()
-        while task.wait() do
-            if flag11 then
-                return
-            end
-
-            if not fn21() then
-                table.clear(obj)
-                if not tbl12.WaitForRuntimeCondition("ImmunityPosition", fn21) then
-                    return
-                end
-            end
-
-            for k in tbl7.ImmunePlayers, nil, nil do
-                local head, v22, v23 = tbl12.Char(k)
-                head = head and head:FindFirstChild("Head")
-                head = head and head:FindFirstChild("PartOwner")
-                local value = head and head:IsA("StringValue") and head.Value
-                local inPlot2 = k:FindFirstChild("InPlot")
-
-                if v22 and v23 and v23.Health > 0 and inPlot2 and not inPlot2.Value then
-                    local v24 = fn22(k, v22)
-
-                    if value and value ~= "" then
-                        if value ~= LocalPlayer.Name and not v24.OwnGrab and not v24.Held and tbl8.ImmunityAntiGrab then
-                            v24.Held = true
-                            fn23(v24)
-                        end
-                    elseif v24.Held then
-                        local lockUntil = os.clock() + 0.35
-                        v24.Held = false
-                        v24.LockUntil = lockUntil
-                        fn23(v24)
-                    elseif v24.OwnGrab then
-                        if not v24.Restoring then
-                            v24.OwnGrab = nil
-                        end
-                    elseif os.clock() >= (v24.LockUntil or 0) and not v24.Restoring then
-                        v24.CFrame = v22.CFrame
-                    end
-                end
-            end
-
-            for k in obj, nil, nil do
-                if not (k.Parent and tbl7.ImmunePlayers[k]) then
-                    obj[k] = nil
-                end
-            end
-        end
-    end)
-
-    lib:GiveSignal(workspace.ChildAdded:Connect(function(child)
-        if flag11 or not tbl8.ImmunityAntiExplosion or not child:IsA("BasePart") or child.Name ~= "Part" then
-            return
-        end
-
-        for k in tbl7.ImmunePlayers, nil, nil do
-            local v22, v23, v24 = tbl12.Char(k)
-            local inPlot2 = k:FindFirstChild("InPlot")
-
-            if v23 and v24 and v24.Health > 0 and inPlot2 and not inPlot2.Value and (child.Position - v23.Position).Magnitude <= 20 then
-                local v25 = fn22(k, v23)
-                v25.LockUntil = os.clock() + 0.5
-                fn23(v25)
-            end
-        end
-    end))
-end
-
-task.spawn(function()
-    while task.wait(0.03) do
-        if flag11 then
-            return
-        end
-
-        if not tbl8.ImmunityAntiKick then
-            for k, v22 in tbl7.ImmuneShurikens, nil, nil do
-                tbl12.DestroyToy(v22)
-                tbl7.ImmuneShurikens[k] = nil
-            end
-
-            if not tbl12.WaitForRuntimeToggle("ImmunityAntiKick") then
-                return
-            end
-        end
-
-        for k in tbl7.ImmunePlayers, nil, nil do
-            local v22, v23, v24 = tbl12.Char()
-            local v25, ragdollTouchedHitbox, v26 = tbl12.Char(k)
-            ragdollTouchedHitbox = ragdollTouchedHitbox and ragdollTouchedHitbox:FindFirstChild("RagdollTouchedHitbox")
-            local inPlot2 = k:FindFirstChild("InPlot")
-
-            if not (not v25 or not v23 or not v24 or v24.Health == 0 or not ragdollTouchedHitbox or inPlot2 and inPlot2.Value) then
-                local v27 = tbl7.ImmuneShurikens[k]
-                local stickyWeld = v27 and v27:FindFirstChild("StickyPart") and v27.StickyPart:FindFirstChild("StickyWeld")
-
-                if not (stickyWeld and stickyWeld.Part1 == ragdollTouchedHitbox) then
-                    tbl12.DestroyToy(tbl7.ImmuneShurikens[k])
-                    local NinjaShuriken = tbl12.SpawnToy("NinjaShuriken")
-                    local stickyPart = NinjaShuriken and NinjaShuriken:WaitForChild("StickyPart", 1.5)
-                    local stickyWeld2 = stickyPart and stickyPart:WaitForChild("StickyWeld", 1.5)
-
-                    if not (stickyPart and stickyWeld2) or not tbl12.SNO(stickyPart) then
-                        tbl12.DestroyToy(NinjaShuriken)
-                    else
-                        task.spawn(function()
-                            local touchInterest = stickyPart:WaitForChild("TouchInterest", 2.5)
-
-                            if touchInterest then
-                                touchInterest:Destroy()
-                            end
-                        end)
-
-                        StickyPartEvent:FireServer(stickyPart, ragdollTouchedHitbox, CFrame.new(0, -0.3, 0) * CFrame.Angles(1.5707963267948966, 0, 0))
-                        local now3 = tick()
-
-                        while true do
-                            fn20()
-                            if not (stickyWeld2.Part1 == ragdollTouchedHitbox or not stickyWeld2.Parent or not ragdollTouchedHitbox.Parent or not v26.Parent or v26.Health == 0 or tick() - now3 > 0.5) then
-                                continue
-                            end
-                            break
-                        end
-
-                        tbl7.ImmuneShurikens[k] = NinjaShuriken
-                    end
-                end
-            end
-        end
-    end
-end)
-
-task.spawn(function()
-    local tbl16 = {}
-
-    local function fn21(arg, arg2)
-        if not arg or not tbl8.EKI then
-            return
-        end
-
-        return sethiddenproperty and pcall(function()
-            sethiddenproperty(arg, "PhysicsRepRootPart", arg2)
-        end)
-    end
-
-    local function fn22(arg)
-        if not arg then
-            return
-        end
-        local v22, v23, v24 = tbl12.Char(arg)
-
-        if v23 then
-            local kickAP = v23:FindFirstChild("KickAP")
-            local kickAO = v23:FindFirstChild("KickAO")
-            local weldHRP = v23:FindFirstChild("WeldHRP")
-
-            if kickAP then
-                kickAP:Destroy()
-            end
-
-            if kickAO then
-                kickAO:Destroy()
-            end
-
-            if weldHRP and v24:FindFirstChild("Ragdolled") and v24.Ragdolled.Value then
-                weldHRP.Enabled = true
-            end
-
-            if tbl12.IsNetworkOwner(v23) then
-                fn21(v23, nil)
-            end
-        end
-
-        if v22 then
-            task.spawn(tbl12.ToggleMotor6D, v22, true, true)
-            task.spawn(tbl12.ToggleCollisions, v22, true)
-        end
-    end
-
-    local function fn23(arg, arg2, arg3)
-        local n36 = 6.2831853071795862 / arg3 * (arg2 - 1)
-        local nkOffset = tbl9.NKOffset
-        return arg.Position + Vector3.new(math.cos(n36) * 10, nkOffset, math.sin(n36) * 10)
-    end
-
-    while task.wait() do
-        if flag11 then
-            for k in tbl16, nil, nil do
-                fn22(k)
-            end
-
-            return
-        end
-
-        if not tbl8.LoopApplyMethodT then
-            for k in tbl16, nil, nil do
-                fn22(k)
-                tbl16[k] = nil
-            end
-
-            if not tbl12.WaitForRuntimeToggle("LoopApplyMethodT") then
-                return
-            end
-        end
-
-        local loopApplyMethodT = tbl8.LoopApplyMethodT
-        local selectedPlayers = tbl7.SelectedPlayers
-        local targetMethods = tbl7.TargetMethods
-
-        for k in tbl16, nil, nil do
-            if k and (not k.Parent or not targetMethods.Kick or inPlot.Value or not loopApplyMethodT or not selectedPlayers[k]) then
-                fn22(k)
-                tbl16[k] = nil
-            end
-        end
-
-        if not (not loopApplyMethodT or not targetMethods.Kick or inPlot.Value) then
-            local v22, v23, v24 = tbl12.Char()
-
-            if v23 and v24 and v24.Health > 0 then
-                local tbl17 = {}
-
-                for k in selectedPlayers, nil, nil do
-                    if k and k.Parent and k:IsA("Player") then
-                        table.insert(tbl17, k)
-                        tbl16[k] = true
-                    end
-                end
-
-                if #tbl17 ~= 0 then
-                    for i, v25 in ipairs(tbl17) do
-                        if v23 and v24 and v24.Health > 0 and not inPlot.Value then
-                            local v26, v27, v28 = tbl12.Char(v25)
-                            local torso = v26 and v26:FindFirstChild("Torso")
-
-                            if not (v27 and v28 and torso and v28.Health > 0) then
-                                fn22(v25)
-                            else
-                                local v29 = fn23(v23, i, #tbl17)
-                                local kickAP = v27:FindFirstChild("KickAP")
-                                local kickAO = v27:FindFirstChild("KickAO")
-                                local weldHRP = v27:FindFirstChild("WeldHRP")
-
-                                if not kickAP or not kickAO then
-                                    if kickAP then
-                                        kickAP:Destroy()
-                                    end
-
-                                    if kickAO then
-                                        kickAO:Destroy()
-                                    end
-
-                                    kickAP = Instance.new("BodyPosition")
-                                    local bodyGyro = Instance.new("BodyGyro")
-                                    kickAP.D = 200
-                                    kickAP.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-                                    kickAP.Position = v29
-                                    kickAP.Parent = v27
-                                    bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-                                    bodyGyro.D = 200
-                                    bodyGyro.CFrame = CFrame.new()
-                                    bodyGyro.Parent = v27
-                                    kickAP.Name = "KickAP"
-                                    bodyGyro.Name = "KickAO"
-                                end
-
-                                if weldHRP then
-                                    weldHRP.Enabled = false
-                                end
-
-                                kickAP.Position = v29
-                                local flag12
-
-                                if not (tbl12.GetMagnitude(v23, v27) > 33) then
-                                    tbl12.Grab(v27)
-                                    flag12 = tbl9.NKDelayMode == "Faster but worse" or not tbl9.NKDelayMode
-
-                                    if flag12 then
-                                        task.delay(0.2, tbl12.RNO, v27)
-                                    elseif tbl9.NKDelayMode == "Normal" then
-                                        task.spawn(function()
-                                            task.wait()
-                                            tbl12.RNO(v27)
-                                        end)
-                                    end
-
-                                    if tbl8.RagdollInNK then
-                                        task.spawn(tbl12.Ragdoll, v26)
-                                    end
-
-                                    if tbl8.DeleteShurInNK then
-                                        task.spawn(tbl12.RemoveSticky, v26)
-                                    end
-
-                                    tbl12.ToggleCollisions(v26, false)
-                                    tbl12.RepositionLimbs(v26, true)
-
-                                    task.delay(0.6, function()
-                                        if tbl8.LoopApplyMethodT and tbl7.TargetMethods.Kick and tbl7.SelectedPlayers[v25] and tbl12.IsNetworkOwner(v27) then
-                                            fn21(v27, v27)
-                                        end
-                                    end)
-                                elseif tbl12.SNO(v27) then
-                                    tbl12.Teleport(v27, v29)
-                                    tbl12.Grab(v27)
-                                    flag12 = tbl9.NKDelayMode == "Faster but worse" or not tbl9.NKDelayMode
-
-                                    if flag12 then
-                                        task.delay(0.2, tbl12.RNO, v27)
-                                    elseif tbl9.NKDelayMode == "Normal" then
-                                        task.spawn(function()
-                                            task.wait()
-                                            tbl12.RNO(v27)
-                                        end)
-                                    end
-
-                                    if tbl8.RagdollInNK then
-                                        task.spawn(tbl12.Ragdoll, v26)
-                                    end
-
-                                    if tbl8.DeleteShurInNK then
-                                        task.spawn(tbl12.RemoveSticky, v26)
-                                    end
-
-                                    tbl12.ToggleCollisions(v26, false)
-                                    tbl12.RepositionLimbs(v26, true)
-
-                                    task.delay(0.6, function()
-                                        if tbl8.LoopApplyMethodT and tbl7.TargetMethods.Kick and tbl7.SelectedPlayers[v25] and tbl12.IsNetworkOwner(v27) then
-                                            fn21(v27, v27)
-                                        end
-                                    end)
-                                else
-                                    fn21(v27, nil)
-                                end
-                            end
-                        end
-                    end
-
-                    if tbl9.NKDelayMode == "Normal" then
-                        task.wait()
-                    end
-                end
-            end
-        end
-    end
-end)
-
 local BlackholeTextures = {
     ["Void"] = "118291966494307",
     ["Dark Void"] = "8039917116",
@@ -5139,15 +4759,6 @@ selectionBox.SurfaceTransparency = 0.5
 selectionBox.Color3 = Color3.new(0, 0, 0)
 selectionBox.Visible = false
 
-tbl12.GetRuntimeGate = function(arg)
-    local v24 = tbl7.RuntimeGates[arg]
-    if v24 then
-        return v24
-    end
-    local bindableEvent = Instance.new("BindableEvent")
-    tbl7.RuntimeGates[arg] = bindableEvent
-    return bindableEvent
-end
 
 tbl12.SetRuntimeToggle = function(arg, arg2)
     tbl8[arg] = arg2
@@ -5158,18 +4769,6 @@ tbl12.SetRuntimeToggle = function(arg, arg2)
     end
 end
 
-tbl12.WaitForRuntimeToggle = function(arg)
-    if tbl8[arg] then
-        return true
-    end
-    local v24 = tbl12.GetRuntimeGate(arg)
-
-    repeat
-        v24.Event:Wait()
-    until flag11 or tbl8[arg]
-
-    return not flag11
-end
 
 tbl12.WakeRuntimeGates = function()
     for _, runtimeGate in pairs(tbl7.RuntimeGates) do
