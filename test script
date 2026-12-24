@@ -50109,6 +50109,17 @@ Rejoined: %rejoinedPlayer%, %listCount%]],
 
 		configService.LoadJSON = function(arg, arg2)
 			local ok, result = pcall(HttpService.JSONDecode, HttpService, arg2)
+			if ok and typeof(result) == "table" and typeof(result.objects) == "table" then
+				for _, name in ipairs({ "FOXAimbot", "PalletsAntiFall", "ShadersT" }) do
+					local toggle = toggles[name]
+					if toggle then
+						toggle:SetValue(false)
+					end
+				end
+				if api.ResetLunexShader then
+					pcall(api.ResetLunexShader)
+				end
+			end
 			local value20, value21 = loadJSON(arg, arg2)
 
 			if value20 and ok and typeof(result) == "table" and typeof(result.ResonanceUI) == "table" then
