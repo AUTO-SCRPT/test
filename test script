@@ -15429,6 +15429,7 @@ local LanguageDict = {
 		["Anti Blobman"] = "Защита от блобмана",
 		["Anti Burn"] = "Защита от ожога",
 		["Anti Explosion"] = "Защита от взрыва",
+		["Anti Fall (Pallets)"] = "Анти-падение (Паллеты)",
 		["Anti Grab"] = "Защита от захвата",
 		["Anti Invis"] = "Защита от невидимости",
 		["Anti Kick"] = "Защита от кика",
@@ -15850,6 +15851,7 @@ local LanguageDict = {
 		["FOV Radius"] = "Радиус FOV",
 		["FOVSize"] = "Размер поля зрения",
 		["FOVsl"] = "FOVsl",
+		["FOX Aimbot"] = "FOX прицел",
 		["Face Center"] = "Центр лица",
 		["Failed to apply default theme: %s"] = "Не удалось применить тему по умолчанию: %s",
 		["Failed to create config %q: %s"] = "Не удалось создать конфигурацию %q: %s",
@@ -16172,6 +16174,7 @@ local LanguageDict = {
 		["LocalPlayer"] = "Локальный игрок",
 		["Location"] = "Место",
 		["Lock"] = "Замок.",
+		["Locks you to a pallet so you do not fall"] = "Блокирует вас на паллете, чтобы вы не упали",
 		["Lol"] = "Забавно",
 		["Look Event Figures"] = "Смотреть события фигур",
 		["Loop Apply Method "] = "Цикловое применение метода ",
@@ -20213,6 +20216,8 @@ do
 							AuraVisualizer = false,
 							ToyAuraVisualizer = false,
 							SilentAim = false,
+							FOXAimbot = false,
+							PalletsAntiFall = false,
 							SilentAimFOV = false,
 							SilentAimIgnoreWhitelist = true,
 							SilentAimTargetsOnly = false,
@@ -41503,6 +41508,263 @@ Escape Timer: %*]]
 	end
 
 	do
+		local Pallets = tabPages.Toys:AddRightGroupbox("Pallets", "square-stack")
+		local palletEnabled = false
+		local palletActive = false
+		local palletTargetPart = nil
+		local palletLocalOffset = Vector3.zero
+		local palletSurfaceSign = 1
+		local palletSteppedConnection = nil
+		local palletMonitorConnection = nil
+		local palletGrabAddedConnection = nil
+		local palletGrabRemovedConnection = nil
+		local palletLastWorldPos = nil
+		local palletCurrentVelocity = Vector3.zero
+		local palletRenderStepName = "Resonance_PalletSmoothLock"
+		local palletEdgeMargin = 1.0
+		local palletInertiaMultiplier = 1.0
+
+		local function palletStopLock()
+			if palletMonitorConnection then
+				palletMonitorConnection:Disconnect()
+				palletMonitorConnection = nil
+			end
+			local wasActive = palletActive
+			palletActive = false
+			pcall(function()
+				RunService:UnbindFromRenderStep(palletRenderStepName)
+			end)
+			if palletSteppedConnection then
+				palletSteppedConnection:Disconnect()
+				palletSteppedConnection = nil
+			end
+			if wasActive then
+				local character = localPlayer.Character
+				if character then
+					local rootPart = character:FindFirstChild("HumanoidRootPart")
+					local humanoid = character:FindFirstChildOfClass("Humanoid")
+					if humanoid then
+						humanoid.PlatformStand = false
+					end
+					if rootPart then
+						local partVelocity = palletTargetPart and palletTargetPart.Parent and palletTargetPart.AssemblyLinearVelocity or Vector3.zero
+						local launchVelocity = (palletCurrentVelocity.Magnitude > 1 and palletCurrentVelocity or partVelocity) * palletInertiaMultiplier
+						rootPart.AssemblyLinearVelocity = launchVelocity
+					end
+				end
+			end
+			palletTargetPart = nil
+			palletLastWorldPos = nil
+			palletCurrentVelocity = Vector3.zero
+		end
+
+		local function palletIsStandingOnPallet(character, palletPart)
+			local rootPart = character:FindFirstChild("HumanoidRootPart")
+			if not rootPart or not palletPart or not palletPart.Parent then
+				return false
+			end
+			local localPos = palletPart.CFrame:PointToObjectSpace(rootPart.Position)
+			local halfX = (palletPart.Size.X / 2) + 0.35
+			local halfZ = (palletPart.Size.Z / 2) + 0.35
+			if math.abs(localPos.X) > halfX or math.abs(localPos.Z) > halfZ then
+				return false
+			end
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { character }
+			params.IgnoreWater = true
+			local result = workspace:Raycast(rootPart.Position, Vector3.new(0, -3.8, 0), params)
+			if result and result.Instance then
+				local instance = result.Instance
+				if instance == palletPart
+					or (palletPart.Parent and instance:IsDescendantOf(palletPart.Parent))
+					or (instance.Parent and palletPart:IsDescendantOf(instance.Parent)) then
+					return true
+				end
+			end
+			return false
+		end
+
+		local function palletEngageLock(palletPart)
+			if palletActive then
+				return
+			end
+			local character = localPlayer.Character
+			if not character then
+				return
+			end
+			palletTargetPart = palletPart
+			palletActive = true
+			palletLastWorldPos = palletPart.Position
+			palletCurrentVelocity = Vector3.zero
+			local rootPart = character:WaitForChild("HumanoidRootPart")
+			local humanoid = character:WaitForChild("Humanoid")
+			if not rootPart or not humanoid or not palletActive or palletTargetPart ~= palletPart then
+				palletStopLock()
+				return
+			end
+			palletSurfaceSign = (palletTargetPart.CFrame.UpVector.Y >= 0) and 1 or -1
+			local initialLocal = palletTargetPart.CFrame:PointToObjectSpace(rootPart.Position)
+			local maxX = math.max(0, (palletTargetPart.Size.X / 2) - palletEdgeMargin)
+			local maxZ = math.max(0, (palletTargetPart.Size.Z / 2) - palletEdgeMargin)
+			palletLocalOffset = Vector3.new(
+				math.clamp(initialLocal.X, -maxX, maxX),
+				0,
+				math.clamp(initialLocal.Z, -maxZ, maxZ)
+			)
+
+			local function syncPosition(dt, updateOffset)
+				if not (palletActive and character and character.Parent and palletTargetPart and palletTargetPart.Parent and humanoid.Health > 0 and rootPart.Parent) then
+					palletStopLock()
+					return
+				end
+				if updateOffset and dt > 0 then
+					if palletLastWorldPos then
+						local rawVelocity = (palletTargetPart.Position - palletLastWorldPos) / dt
+						palletCurrentVelocity = palletCurrentVelocity:Lerp(rawVelocity, 0.5)
+					end
+					palletLastWorldPos = palletTargetPart.Position
+					local moveDirection = humanoid.MoveDirection
+					if moveDirection.Magnitude > 0 then
+						local localMoveDirection = palletTargetPart.CFrame:VectorToObjectSpace(moveDirection)
+						local flatMove = Vector3.new(localMoveDirection.X, 0, localMoveDirection.Z)
+						if flatMove.Magnitude > 0 then
+							flatMove = flatMove.Unit
+						end
+						palletLocalOffset = palletLocalOffset + flatMove * humanoid.WalkSpeed * dt
+					end
+					local currentMaxX = math.max(0, (palletTargetPart.Size.X / 2) - palletEdgeMargin)
+					local currentMaxZ = math.max(0, (palletTargetPart.Size.Z / 2) - palletEdgeMargin)
+					palletLocalOffset = Vector3.new(
+						math.clamp(palletLocalOffset.X, -currentMaxX, currentMaxX),
+						0,
+						math.clamp(palletLocalOffset.Z, -currentMaxZ, currentMaxZ)
+					)
+				end
+				local surfaceHeight = ((palletTargetPart.Size.Y / 2) + 3.05) * palletSurfaceSign
+				local finalLocalPosition = Vector3.new(palletLocalOffset.X, surfaceHeight, palletLocalOffset.Z)
+				local targetWorldPosition = palletTargetPart.CFrame:PointToWorldSpace(finalLocalPosition)
+				local currentRotation = rootPart.CFrame - rootPart.CFrame.Position
+				rootPart.CFrame = currentRotation + targetWorldPosition
+				rootPart.AssemblyLinearVelocity = palletTargetPart.AssemblyLinearVelocity
+				rootPart.AssemblyAngularVelocity = Vector3.zero
+			end
+
+			RunService:BindToRenderStep(palletRenderStepName, Enum.RenderPriority.Camera.Value - 1, function(dt)
+				syncPosition(dt, true)
+			end)
+			palletSteppedConnection = RunService.Stepped:Connect(function(_, dt)
+				syncPosition(dt, false)
+			end)
+		end
+
+		local function palletStartMonitoring(palletPart)
+			palletStopLock()
+			if not palletEnabled or not palletPart or not palletPart.Parent then
+				return
+			end
+			palletTargetPart = palletPart
+			local character = localPlayer.Character
+			if character and palletIsStandingOnPallet(character, palletPart) then
+				palletEngageLock(palletPart)
+				return
+			end
+			palletMonitorConnection = RunService.Heartbeat:Connect(function()
+				if not palletEnabled or not palletTargetPart or not palletTargetPart.Parent then
+					palletStopLock()
+					return
+				end
+				local currentCharacter = localPlayer.Character
+				if currentCharacter and palletIsStandingOnPallet(currentCharacter, palletTargetPart) then
+					if palletMonitorConnection then
+						palletMonitorConnection:Disconnect()
+						palletMonitorConnection = nil
+					end
+					palletEngageLock(palletTargetPart)
+				end
+			end)
+		end
+
+		local function palletIsPallet(part)
+			if not part or not part:IsA("BasePart") then
+				return false
+			end
+			if string.find(string.lower(part.Name), "pallet") then
+				return true
+			end
+			if part.Parent and string.find(string.lower(part.Parent.Name), "pallet") then
+				return true
+			end
+			return false
+		end
+
+		local function palletOnGrabAdded(child)
+			if not palletEnabled or child.Name ~= "GrabParts" then
+				return
+			end
+			task.spawn(function()
+				local grabPart = child:WaitForChild("GrabPart", 2)
+				local weld = grabPart and grabPart:WaitForChild("WeldConstraint", 2)
+				local grabbedObject = weld and weld.Part1
+				if grabbedObject and palletIsPallet(grabbedObject) then
+					palletStartMonitoring(grabbedObject)
+				end
+				if not child.Parent then
+					palletStopLock()
+					return
+				end
+				child.Destroying:Connect(function()
+					palletStopLock()
+				end)
+			end)
+		end
+
+		local function palletOnGrabRemoved(child)
+			if palletEnabled and child.Name == "GrabParts" then
+				palletStopLock()
+			end
+		end
+
+		api.ResetPalletsAntiFall = function()
+			palletEnabled = false
+			palletStopLock()
+			if palletGrabAddedConnection then
+				palletGrabAddedConnection:Disconnect()
+				palletGrabAddedConnection = nil
+			end
+			if palletGrabRemovedConnection then
+				palletGrabRemovedConnection:Disconnect()
+				palletGrabRemovedConnection = nil
+			end
+		end
+
+		Pallets:AddToggle("PalletsAntiFall", {
+			Text = "Anti Fall (Pallets)",
+			Default = false,
+			Tooltip = "Locks you to a pallet so you do not fall",
+			Callback = function(enabled)
+				if unloaded then
+					api.ResetPalletsAntiFall()
+					return
+				end
+				palletEnabled = enabled
+				api.SetRuntimeToggle("PalletsAntiFall", palletEnabled)
+				if not palletEnabled then
+					api.ResetPalletsAntiFall()
+					return
+				end
+				if not palletGrabAddedConnection then
+					palletGrabAddedConnection = workspace.ChildAdded:Connect(palletOnGrabAdded)
+					palletGrabRemovedConnection = workspace.ChildRemoved:Connect(palletOnGrabRemoved)
+					for _, child in ipairs(workspace:GetChildren()) do
+						palletOnGrabAdded(child)
+					end
+				end
+			end,
+		})
+	end
+
+	do
 		local Effects = tabPages.Toys:AddRightGroupbox("Effects", "flask-conical")
 		api.CreatePlayerDropdown(Effects, "Toy Effects", sharedState.SelectedPlayersEffect)
 		Effects:AddDivider("Method")
@@ -48595,87 +48857,140 @@ Escape Timer: %*]]
 	end
 
 	do
-		local value20 = tabPages.Misc:AddRightGroupbox("Silent Aim", "crosshair")
+		local foxBox = tabPages.Misc:AddRightGroupbox("FOX Aimbot", "crosshair")
+		local foxModule = nil
+		local foxOld = nil
+		local foxHooked = false
+		local foxDist = 34
+		local foxFov = 35
 
-		value20:AddToggle("SilentAim", {
-			Text = "Silent Aim",
+		local function foxGetTarget(maxDist, maxFov)
+			local cam = workspace.CurrentCamera
+			if not cam then
+				return nil
+			end
+			local camPos = cam.CFrame.Position
+			local camLook = cam.CFrame.LookVector
+			local best = nil
+			local bestAngle = maxFov or 35
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player ~= localPlayer and player.Character then
+					local root = player.Character:FindFirstChild("HumanoidRootPart") or player.Character:FindFirstChild("Torso") or player.Character:FindFirstChild("Head")
+					local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+					if root and humanoid and humanoid.Health > 0 then
+						local offset = root.Position - camPos
+						local distance = offset.Magnitude
+						if distance <= (maxDist or 34) and distance > 0 then
+							local dot = camLook:Dot(offset.Unit)
+							local angle = math.deg(math.acos(math.clamp(dot, -1, 1)))
+							if angle < bestAngle then
+								bestAngle = angle
+								best = root
+							end
+						end
+					end
+				end
+			end
+			return best
+		end
+
+		local function foxRestore()
+			foxHooked = false
+			if foxModule and foxOld then
+				pcall(function()
+					foxModule.RaycastFromCam = foxOld
+				end)
+			end
+		end
+		api.ResetFOXAimbot = foxRestore
+
+		foxBox:AddToggle("FOXAimbot", {
+			Text = "FOX",
 			Default = false,
-			Tooltip = "Uses the game's raycast when supported, with a hitbox fallback",
-			Callback = api.SetSilentAim,
-		}):AddKeyPicker("SAIMKeybind", {
-			Text = "Silent Aim",
-			Default = nil,
-			Mode = "Toggle",
-			NoUI = false,
-			SyncToggleState = true,
-		})
-
-		value20:AddToggle("SilentAimIgnoreWhitelist", {
-			Text = "Ignore Whitelisted",
-			Default = true,
-			Callback = function(silentAimIgnoreWhitelist)
-				featureState.SilentAimIgnoreWhitelist = silentAimIgnoreWhitelist
-				api.RefreshSilentAim()
+			Callback = function(enabled)
+				if not enabled then
+					foxRestore()
+					api.SetRuntimeToggle("FOXAimbot", false)
+					return
+				end
+				if unloaded then
+					return
+				end
+				local ok, mod = pcall(function()
+					return require(localPlayer.PlayerScripts:WaitForChild("RaycastModule"))
+				end)
+				if not ok or type(mod) ~= "table" or type(mod.RaycastFromCam) ~= "function" then
+					if toggles.FOXAimbot then
+						toggles.FOXAimbot:SetValue(false)
+					else
+						foxRestore()
+						api.SetRuntimeToggle("FOXAimbot", false)
+					end
+					return
+				end
+				if foxModule ~= mod then
+					foxModule = mod
+					foxOld = mod.RaycastFromCam
+				elseif not foxOld then
+					foxOld = mod.RaycastFromCam
+				end
+				foxHooked = true
+				mod.RaycastFromCam = function(p1, p2)
+					if not foxHooked or unloaded then
+						return foxOld(p1, p2)
+					end
+					local target = foxGetTarget(foxDist, foxFov)
+					local character = localPlayer.Character
+					local cam = workspace.CurrentCamera
+					if target and character and cam then
+						local camPos = cam.CFrame.Position
+						local direction = (target.Position - camPos).Unit * 55
+						local params = RaycastParams.new()
+						params.FilterType = Enum.RaycastFilterType.Exclude
+						params.FilterDescendantsInstances = { character }
+						params.IgnoreWater = true
+						local hit = workspace:Raycast(camPos, direction, params)
+						if hit and hit.Instance and hit.Instance:IsDescendantOf(target.Parent) then
+							return hit, hit.Instance.CFrame:ToObjectSpace(CFrame.new(hit.Position))
+						end
+					end
+					return foxOld(p1, p2)
+				end
+				api.SetRuntimeToggle("FOXAimbot", true)
 			end,
 		})
 
-		local SilentAimTargetsOnly = value20:AddToggle("SilentAimTargetsOnly", {
-			Text = "Selected Targets Only",
-			Default = false,
-			Callback = function(silentAimTargetsOnly)
-				featureState.SilentAimTargetsOnly = silentAimTargetsOnly
-				api.RefreshSilentAim()
-			end,
-		})
-
-		local value21 = value20:AddDependencyBox()
-		value21:SetupDependencies({ { SilentAimTargetsOnly, true } })
-		api.CreatePlayerDropdown(value21, "SilentAimTargets", sharedState.SelectedSilentAimPlayers, true, false, api.RefreshSilentAim)
-
-		value20:AddToggle("SilentAimFOV", {
-			Text = "Show FOV Circle",
-			Default = false,
-			Callback = function(silentAimFOV)
-				featureState.SilentAimFOV = silentAimFOV
-				api.UpdateSilentAimFOV()
-			end,
-		})
-
-		value20:AddLabel("SilentAimMethod", { Text = "Method: Hitbox (Compatibility)", DoesWrap = true })
-
-		value20:AddSlider("SilentAimRadius", {
-			Text = "Aim Radius",
-			Default = configValues.SAIMRadius,
-			Min = 10,
-			Max = 400,
-			Rounding = 0,
-			Compact = true,
-			Suffix = " px",
-			Callback = function(saimRadius)
-				configValues.SAIMRadius = saimRadius
-				api.UpdateSilentAimFOV()
-			end,
-		})
-
-		value20:AddSlider("SilentAimSize", {
-			Text = "Hitbox Size",
-			Default = 10,
-			Min = 1,
-			Max = 30,
+		foxBox:AddSlider("FOXDistance", {
+			Text = "Distance",
+			Default = 34,
+			Min = 5,
+			Max = 200,
 			Rounding = 0,
 			Compact = true,
 			Suffix = " studs",
-			Callback = function(saimHitbox)
-				configValues.SAIMHitbox = saimHitbox
+			Callback = function(value)
+				if type(value) == "number" then
+					foxDist = value
+				end
+			end,
+		})
 
-				if featureState.SilentAim then
-					api.RefreshSilentAim()
+		foxBox:AddSlider("FOXFov", {
+			Text = "FOV",
+			Default = 35,
+			Min = 1,
+			Max = 180,
+			Rounding = 0,
+			Compact = true,
+			Callback = function(value)
+				if type(value) == "number" then
+					foxFov = value
 				end
 			end,
 		})
 	end
 
-	api.SetSilentAim(featureState.SilentAim)
+	api.SetSilentAim(false)
 
 	do
 		local Plots = tabPages.Misc:AddLeftGroupbox("Plots", "table")
@@ -49962,6 +50277,8 @@ Rejoined: %rejoinedPlayer%, %listCount%]],
 		pcall(api.ResetLunexShader)
 		pcall(api.SetGucciAntiGrab, false)
 		pcall(api.CancelServerHop)
+		pcall(api.ResetFOXAimbot)
+		pcall(api.ResetPalletsAntiFall)
 		pcall(api.SetSilentAim, false)
 		pcall(api.SetDesync, false)
 		pcall(api.SetLookFigures, false)
