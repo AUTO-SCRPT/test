@@ -45153,12 +45153,23 @@ Escape Timer: %*]]
 	        end
 	        return lunexEngineApply(presetName)
 	    end
-	    local lunexBox = tabPages.Visual:AddRightTabbox('Lunex Shaders', 'sparkles')
-	    local lunexTab = lunexBox:AddTab('Shaders', 'sparkles')
+	    local lunexBox = tabPages.Visual:AddRightTabbox('Shaders', 'sparkles')
+	    local lunexTab = lunexBox:AddTab('Lunex Shaders', 'sparkles')
+	    local lunexActivePreset = nil
+	    local lunexPresetToggles = {}
 	    local lunexUpdating = false
 
 	    local function lunexNotifyError(err)
 	        notify('Lunex shader error: ' .. tostring(err))
+	    end
+
+	    local function lunexSetToggleStates(activePreset)
+	        lunexUpdating = true
+	        for presetName, toggle in pairs(lunexPresetToggles) do
+	            toggle:SetValue(presetName == activePreset)
+	        end
+	        lunexUpdating = false
+	        lunexActivePreset = activePreset
 	    end
 
 	    local function lunexApplyPreset(presetName)
@@ -45167,57 +45178,36 @@ Escape Timer: %*]]
 	            lunexNotifyError(err)
 	            return false
 	        end
-	        lunexUpdating = true
-	        if options.LunexPreset then
-	            options.LunexPreset:SetValue(presetName)
-	        end
-	        lunexUpdating = false
+	        lunexSetToggleStates(presetName)
 	        return true
 	    end
 
-	    lunexTab:AddToggle('LunexEnabled', {
-	        Text = 'Enable Lunex shaders',
-	        Default = false,
-	        Callback = function(enabled)
-	            if lunexUpdating or unloaded then
-	                return
-	            end
-	            if not enabled then
-	                lxResetShader()
-	                return
-	            end
-	            local presetName = options.LunexPreset.Value or 'Cyberpunk'
-	            if not lunexApplyPreset(presetName) then
-	                toggles.LunexEnabled:SetValue(false)
-	            end
-	        end,
-	    })
-	    lunexTab:AddDropdown('LunexPreset', {
-	        Text = 'Shader preset',
-	        Values = ShaderPresetNames,
-	        FormatListValue = Library.Translate,
-	        FormatDisplayValue = Library.Translate,
-	        Default = 'Cyberpunk',
-	        Multi = false,
-	        Searchable = true,
-	        Callback = function(presetName)
-	            if lunexUpdating or unloaded then
-	                return
-	            end
-	            if not toggles.LunexEnabled or not toggles.LunexEnabled.Value then
-	                return
-	            end
-	            if not lunexApplyPreset(presetName) then
-	                lxResetShader()
-	                toggles.LunexEnabled:SetValue(false)
-	            end
-	        end,
-	    })
+	    for index, presetName in ipairs(ShaderPresetNames) do
+	        local presetName = presetName
+	        local toggle = lunexTab:AddToggle('LunexShader' .. index, {
+	            Text = presetName,
+	            Default = false,
+	            Callback = function(enabled)
+	                if lunexUpdating or unloaded then
+	                    return
+	                end
+	                if not enabled then
+	                    if lunexActivePreset == presetName then
+	                        lunexSetToggleStates(nil)
+	                        lxResetShader()
+	                    end
+	                    return
+	                end
+	                if not lunexApplyPreset(presetName) then
+	                    lunexSetToggleStates(lunexActivePreset)
+	                end
+	            end,
+	        })
+	        lunexPresetToggles[presetName] = toggle
+	    end
 	    api.ApplyLunexShader = lunexApplyPreset
 	    api.ResetLunexShader = function()
-	        if toggles.LunexEnabled and toggles.LunexEnabled.Value then
-	            toggles.LunexEnabled:SetValue(false)
-	        end
+	        lunexSetToggleStates(nil)
 	        lxResetShader()
 	    end
 	end
@@ -45575,8 +45565,8 @@ Escape Timer: %*]]
 			Text = "Shaders",
 			Default = false,
 			Callback = function(shaders)
-				if shaders and toggles.LunexEnabled and toggles.LunexEnabled.Value then
-					toggles.LunexEnabled:SetValue(false)
+				if shaders and api.ResetLunexShader then
+					pcall(api.ResetLunexShader)
 				end
 				featureState.Shaders = shaders
 				func26()
