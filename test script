@@ -38126,6 +38126,7 @@ Escape Timer: %*]]
 			Blobman = window:AddTab("<b>Blobman</b>", "bot", "Single/multiple Blobman target actions"),
 			Toys = window:AddTab("<b>Toys</b>", "shapes", "Actions you can do with Toys"),
 			Visual = window:AddTab("<b>Visual</b>", "eye", "Stuff only you can see"),
+			Cosmetics = window:AddTab("<b>Cosmetics</b>", "palette", "Cosmetic stuff"),
 			AutoClicker = window:AddTab("<b>Auto-Click</b>", "mouse-pointer-click", "Make figures out of players"),
 			Keybinds = window:AddTab("<b>Keybinds</b>", "keyboard", "Keybinds you can press for specific action"),
 			Misc = window:AddTab("<b>Misc</b>", "funnel", "Other things"),
