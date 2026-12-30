@@ -45444,7 +45444,18 @@ Escape Timer: %*]]
 	        return true
 	    end
 
-	    for index, presetName in ipairs(ShaderPresetNames) do
+	    local lunexVisiblePresets = {
+	        'Photoreal Golden Hour',
+	        'Morning Mist',
+	        'Cotton Candy',
+	        'Tropical Noon',
+	        'Autumn',
+	        'Mars',
+	        'Eclipse',
+	    }
+
+	    for _, presetName in ipairs(lunexVisiblePresets) do
+	        local index = table.find(ShaderPresetNames, presetName)
 	        local presetName = presetName
 	        local toggle = lunexTab:AddToggle('LunexShader' .. index, {
 	            Text = presetName,
