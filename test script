@@ -580,10 +580,10 @@ local Library = {
 
     IsLightTheme = false,
     Scheme = {
-        BackgroundColor = Color3.fromRGB(15, 15, 15),
-        MainColor = Color3.fromRGB(25, 25, 25),
-        AccentColor = Color3.new(1, 1, 1),
-        OutlineColor = Color3.fromRGB(40, 40, 40),
+        BackgroundColor = Color3.fromRGB(20, 5, 5),
+        MainColor = Color3.fromRGB(45, 10, 10),
+        AccentColor = Color3.fromRGB(255, 50, 50),
+        OutlineColor = Color3.fromRGB(80, 20, 20),
         FontColor = Color3.new(1, 1, 1),
         Font = Font.fromEnum(Enum.Font.Gotham),
 
@@ -50147,10 +50147,10 @@ Rejoined: %rejoinedPlayer%, %listCount%]],
 	configService:LoadAutoloadConfig()
 
 	themeService:SetDefaultTheme({
-		BackgroundColor = Color3.fromRGB(15, 15, 15),
-		MainColor = Color3.fromRGB(25, 25, 25),
-		AccentColor = Color3.new(1, 1, 1),
-		OutlineColor = Color3.fromRGB(40, 40, 40),
+		BackgroundColor = Color3.fromRGB(20, 5, 5),
+		MainColor = Color3.fromRGB(45, 10, 10),
+		AccentColor = Color3.fromRGB(255, 50, 50),
+		OutlineColor = Color3.fromRGB(80, 20, 20),
 		FontColor = Color3.new(1, 1, 1),
 		FontFace = "Arcade",
 	})
