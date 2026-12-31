@@ -16583,7 +16583,6 @@ local LanguageDict = {
 		["Settings"] = "Настройки",
 		["Shader presets refreshed."] = "Предустановки шейдера обновлены.",
 		["Shaders"] = "Шейдеры",
-		["Lunex Shaders"] = "Шейдеры Lunex",
 		["Enable Lunex shaders"] = "Включить шейдеры Lunex",
 		["Shader preset"] = "Пресет шейдера",
 		["Apply preset"] = "Применить пресет",
@@ -45416,23 +45415,12 @@ Escape Timer: %*]]
 	        end
 	        return lunexEngineApply(presetName)
 	    end
-	    local lunexBox = tabPages.Visual:AddRightTabbox('Shaders', 'sparkles')
-	    local lunexTab = lunexBox:AddTab('Lunex Shaders', 'sparkles')
+	    local lunexBox = tabPages.Cosmetics:AddRightGroupbox('Shaders', 'sparkles')
 	    local lunexActivePreset = nil
-	    local lunexPresetToggles = {}
 	    local lunexUpdating = false
 
 	    local function lunexNotifyError(err)
 	        notify('Lunex shader error: ' .. tostring(err))
-	    end
-
-	    local function lunexSetToggleStates(activePreset)
-	        lunexUpdating = true
-	        for presetName, toggle in pairs(lunexPresetToggles) do
-	            toggle:SetValue(presetName == activePreset)
-	        end
-	        lunexUpdating = false
-	        lunexActivePreset = activePreset
 	    end
 
 	    local function lunexApplyPreset(presetName)
@@ -45441,37 +45429,65 @@ Escape Timer: %*]]
 	            lunexNotifyError(err)
 	            return false
 	        end
-	        lunexSetToggleStates(presetName)
+	        lunexActivePreset = presetName
 	        return true
 	    end
 
-	    for index, presetName in ipairs(ShaderPresetNames) do
-	        local presetName = presetName
-	        local toggle = lunexTab:AddToggle('LunexShader' .. index, {
-	            Text = presetName,
-	            Default = false,
-	            Callback = function(enabled)
-	                if lunexUpdating or unloaded then
-	                    return
-	                end
-	                if not enabled then
-	                    if lunexActivePreset == presetName then
-	                        lunexSetToggleStates(nil)
-	                        lxResetShader()
-	                    end
-	                    return
-	                end
-	                if not lunexApplyPreset(presetName) then
-	                    lunexSetToggleStates(lunexActivePreset)
-	                end
-	            end,
-	        })
-	        lunexPresetToggles[presetName] = toggle
-	    end
+	    local lunexPresetDropdown = lunexBox:AddDropdown('LunexPreset', {
+	        Values = ShaderPresetNames,
+	        Default = ShaderPresetNames[1],
+	        Multi = false,
+	        AllowNull = true,
+	        Searchable = true,
+	        Text = 'Shader',
+	        Callback = function(presetName)
+	            if lunexUpdating or unloaded then
+	                return
+	            end
+	            if presetName and toggles.LunexEnabled and toggles.LunexEnabled.Value then
+	                lunexApplyPreset(presetName)
+	            end
+	        end,
+	    })
+
+	    lunexBox:AddToggle('LunexEnabled', {
+	        Text = 'Enable Shader',
+	        Default = false,
+	        Callback = function(enabled)
+	            if lunexUpdating or unloaded then
+	                return
+	            end
+	            if not enabled then
+	                lunexActivePreset = nil
+	                lxResetShader()
+	                return
+	            end
+	            local presetName = lunexPresetDropdown.Value
+	            if not presetName then
+	                lunexUpdating = true
+	                toggles.LunexEnabled:SetValue(false)
+	                lunexUpdating = false
+	                notify('Select a shader first!')
+	                return
+	            end
+	            if not lunexApplyPreset(presetName) then
+	                lunexUpdating = true
+	                toggles.LunexEnabled:SetValue(false)
+	                lunexUpdating = false
+	            end
+	        end,
+	    })
+
 	    api.ApplyLunexShader = lunexApplyPreset
 	    api.ResetLunexShader = function()
-	        lunexSetToggleStates(nil)
+	        lunexActivePreset = nil
 	        lxResetShader()
+	        local enabledToggle = toggles.LunexEnabled
+	        if enabledToggle and enabledToggle.Value then
+	            lunexUpdating = true
+	            enabledToggle:SetValue(false)
+	            lunexUpdating = false
+	        end
 	    end
 	end
 
