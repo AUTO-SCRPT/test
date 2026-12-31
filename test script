@@ -40873,41 +40873,6 @@ Escape Timer: %*]]
 	do
 		local selectedPlayers = sharedState.SelectedPlayers
 		api.CreatePlayerDropdown(tabPages.Target:AddLeftGroupbox("Target", "circle-user-round"), "Target", selectedPlayers)
-		do
-			local selectedTestTarget = {}
-			local infoBox = tabPages.TestTarget:AddLeftGroupbox("Target Info", "circle-plus")
-			api.CreatePlayerDropdown(infoBox, "TestTarget", selectedTestTarget, false, false, nil, "Player")
-			local nameLabel = infoBox:AddLabel("Player: none", true)
-			local distanceLabel = infoBox:AddLabel("Distance: -- studs", true)
-			local healthLabel = infoBox:AddLabel("Health: --", true)
-
-			task.spawn(function()
-				while not unloaded do
-					local targetPlayer = nil
-					for player in pairs(selectedTestTarget) do
-						targetPlayer = player
-						break
-					end
-					if targetPlayer and targetPlayer.Parent then
-						local _, targetHRP, targetHum = api.Char(targetPlayer)
-						local _, ownHRP = api.Char()
-						nameLabel:SetText("Player: " .. targetPlayer.Name)
-						if targetHRP and targetHum and ownHRP then
-							distanceLabel:SetText("Distance: " .. math.floor((targetHRP.Position - ownHRP.Position).Magnitude) .. " studs")
-							healthLabel:SetText("Health: " .. math.floor(targetHum.Health))
-						else
-							distanceLabel:SetText("Distance: -- studs")
-							healthLabel:SetText("Health: --")
-						end
-					else
-						nameLabel:SetText("Player: none")
-						distanceLabel:SetText("Distance: -- studs")
-						healthLabel:SetText("Health: --")
-					end
-					task.wait(0.5)
-				end
-			end)
-		end
 	end
 
 	do
