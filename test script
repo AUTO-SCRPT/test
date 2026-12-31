@@ -306,7 +306,7 @@ local steps = {
 for _, s in ipairs(steps) do
     status.Text = s[2]
     fade(bar, {Size = UDim2.fromScale(s[1], 1)}, 0.9)
-    task.wait(1)
+    task.wait(0.25)
 end
 task.wait(0.5)
 
