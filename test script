@@ -20245,7 +20245,7 @@ do
 							BKMethod = 1,
 							NKOffset = 15,
 							NKDelayMode = "Normal",
-							KickServerMethod = "Void",
+							KickServerMethod = "Circle + Lag",
 							KickFlags = 0,
 							AuraDistance = 25,
 							MagneticAuraSpeed = 40,
