@@ -2052,7 +2052,6 @@ end
 local function RestoreMouseIcon()
     pcall(function() 
         RunService:UnbindFromRenderStep(Library.ShowCursorBinding)
-        RunService.RenderStepped:Wait()
     end)
 
     UserInputService.MouseIconEnabled = Library.OriginalMouseIconEnabled
@@ -14339,11 +14338,21 @@ function Library:CreateWindow(WindowInfo)
             Library.OriginalMouseIconEnabled = UserInputService.MouseIconEnabled
 
             pcall(function() RunService:UnbindFromRenderStep(ShowCursorBinding) end)
+            local lastCursorX, lastCursorY = nil, nil
             RunService:BindToRenderStep(ShowCursorBinding, Enum.RenderPriority.Last.Value, function()
-                UserInputService.MouseIconEnabled = not Library.ShowCustomCursor
+                local wantMouseIcon = not Library.ShowCustomCursor
+                if UserInputService.MouseIconEnabled ~= wantMouseIcon then
+                    UserInputService.MouseIconEnabled = wantMouseIcon
+                end
 
-                Cursor.Position = UDim2.fromOffset(Mouse.X, Mouse.Y)
-                Cursor.Visible = Library.ShowCustomCursor
+                local mx, my = Mouse.X, Mouse.Y
+                if mx ~= lastCursorX or my ~= lastCursorY then
+                    Cursor.Position = UDim2.fromOffset(mx, my)
+                    lastCursorX, lastCursorY = mx, my
+                end
+                if Cursor.Visible ~= Library.ShowCustomCursor then
+                    Cursor.Visible = Library.ShowCustomCursor
+                end
 
                 if Library.Unloaded == true or not (Library.Toggled and ScreenGui and ScreenGui.Parent) then
                     RestoreMouseIcon()
