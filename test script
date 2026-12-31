@@ -38082,7 +38082,6 @@ Escape Timer: %*]]
 			Combat = window:AddTab("<b>Combat</b>", "hand", "Grab/Line/Auras stuff"),
 			Invincibility = window:AddTab("<b>Invincibility</b>", "shield", "Defense"),
 			Target = window:AddTab("<b>Target</b>", "crosshair", "Single/multiple target actions"),
-			TestTarget = window:AddTab("<b>тест тергет</b>", "skull", "Target functions from Dice"),
 			Blobman = window:AddTab("<b>Blobman</b>", "bot", "Single/multiple Blobman target actions"),
 			Toys = window:AddTab("<b>Toys</b>", "shapes", "Actions you can do with Toys"),
 			Visual = window:AddTab("<b>Visual</b>", "eye", "Stuff only you can see"),
