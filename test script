@@ -581,9 +581,9 @@ local Library = {
     IsLightTheme = false,
     Scheme = {
         BackgroundColor = Color3.fromRGB(15, 15, 15),
-        MainColor = Color3.fromRGB(19, 19, 19),
-        AccentColor = Color3.fromRGB(251, 250, 255),
-        OutlineColor = Color3.fromRGB(0, 0, 0),
+        MainColor = Color3.fromRGB(25, 25, 25),
+        AccentColor = Color3.new(1, 1, 1),
+        OutlineColor = Color3.fromRGB(40, 40, 40),
         FontColor = Color3.new(1, 1, 1),
         Font = Font.fromEnum(Enum.Font.Gotham),
 
@@ -37946,7 +37946,6 @@ Escape Timer: %*]]
 			EnableSidebarResize = true,
 			Icon = nil,
 			IconSize = UDim2.fromOffset(32, 32),
-			Size = UDim2.fromOffset(600, 500),
 			CornerRadius = 6,
 			Compact = true,
 			TabButtonsStyle = {
@@ -37956,18 +37955,16 @@ Escape Timer: %*]]
 				IndicatorHeight = 20,
 			},
 			Animations = {
-				ToggleWindow = true,
+				ToggleWindow = false,
 				TabSwitch = true,
 				Dropdown = true,
 				Groupbox = true,
 				KeyPicker = true,
 			},
-			TabSwipeFrom = "bottom",
-			TabSwipeOffset = 16,
-			TabTransitionTime = 0.42,
+			TabSwipeFrom = "Auto",
 			TabButtonsStyle = {
 				Gap = 3,
-				Padding = 6,
+				Padding = 8,
 				CornerRadius = 6,
 				Indicator = true,
 				IndicatorWidth = 2,
@@ -48662,11 +48659,11 @@ Rejoined: %rejoinedPlayer%, %listCount%]],
 
 	themeService:SetDefaultTheme({
 		BackgroundColor = Color3.fromRGB(15, 15, 15),
-		MainColor = Color3.fromRGB(19, 19, 19),
-		AccentColor = Color3.fromRGB(251, 250, 255),
-		OutlineColor = Color3.fromRGB(0, 0, 0),
+		MainColor = Color3.fromRGB(25, 25, 25),
+		AccentColor = Color3.new(1, 1, 1),
+		OutlineColor = Color3.fromRGB(40, 40, 40),
 		FontColor = Color3.new(1, 1, 1),
-		FontFace = "Gotham",
+		FontFace = "Arcade",
 	})
 
 	task.spawn(function()
