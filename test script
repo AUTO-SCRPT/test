@@ -40874,9 +40874,8 @@ Escape Timer: %*]]
 		local selectedPlayers = sharedState.SelectedPlayers
 		api.CreatePlayerDropdown(tabPages.Target:AddLeftGroupbox("Target", "circle-user-round"), "Target", selectedPlayers)
 		do
-			local selectedTestTarget = {}
 			local infoBox = tabPages.TestTarget:AddLeftGroupbox("Target Info", "circle-plus")
-			api.CreatePlayerDropdown(infoBox, "TestTarget", selectedTestTarget, false, false, nil, "Player")
+			api.CreatePlayerDropdown(infoBox, "TestTarget", sharedState.SelectedPlayers)
 			local nameLabel = infoBox:AddLabel("Player: none", true)
 			local distanceLabel = infoBox:AddLabel("Distance: -- studs", true)
 			local healthLabel = infoBox:AddLabel("Health: --", true)
@@ -40884,7 +40883,7 @@ Escape Timer: %*]]
 			task.spawn(function()
 				while not unloaded do
 					local targetPlayer = nil
-					for player in pairs(selectedTestTarget) do
+					for player in pairs(sharedState.SelectedPlayers) do
 						targetPlayer = player
 						break
 					end
@@ -40907,6 +40906,55 @@ Escape Timer: %*]]
 					task.wait(0.5)
 				end
 			end)
+		end
+
+		do
+			local methodsBox = tabPages.TestTarget:AddLeftGroupbox("Methods (Grab)", "hand-grab")
+			local initialMethods = {}
+			for methodName, enabled in pairs(sharedState.TargetMethods) do
+				if enabled then
+					table.insert(initialMethods, methodName)
+				end
+			end
+			methodsBox:AddDropdown("TestTargetMethods", {
+				Values = {
+					"Kick",
+					"Void",
+					"Kill",
+					"Bring",
+					"Break Holdable",
+					"Remove Gucci",
+					"Remove Invisibility",
+					"Delete Seatables",
+					"Resolve Desync",
+				},
+				ValueImages = {
+					Kick = "footprints",
+					Void = "eye-off",
+					Kill = "skull",
+					Bring = "move",
+					["Break Holdable"] = "unlink",
+					["Remove Gucci"] = "shield-off",
+					["Remove Invisibility"] = "eye",
+					["Delete Seatables"] = "trash-2",
+					["Resolve Desync"] = "radar",
+				},
+				Multi = true,
+				AllowNull = true,
+				Default = initialMethods,
+				Text = "Methods",
+				Callback = function(targetMethods)
+					sharedState.TargetMethods = targetMethods
+				end,
+			})
+		end
+
+		do
+			local applyBox = tabPages.TestTarget:AddLeftGroupbox("Apply", "dock")
+			api.CreateLoopToggle(applyBox, "TestLoopApplySel", "TestLoopApplyMethodT", false, false, sharedState.SelectedPlayers)
+			api.CreateLoopToggle(applyBox, "TestLoopApplyServ", "TestLoopApplyMethodTServer", true, false, sharedState.SelectedPlayers)
+			api.CreateApplyButton(applyBox, false, false, sharedState.SelectedPlayers)
+			api.CreateApplyButton(applyBox, true, false, sharedState.SelectedPlayers)
 		end
 	end
 
